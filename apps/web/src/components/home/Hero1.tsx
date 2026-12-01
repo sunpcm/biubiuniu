@@ -1,17 +1,13 @@
 "use client";
 
-import { useNanoConfig } from "@/components/nano/NanoConfigContext";
 import { Button } from "@/components/ui/button";
-import { RainbowButton } from "@/components/ui/rainbow-button";
 import { siteConfig } from "@/config/site";
-import { Link as I18nLink } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { SiDiscord } from "react-icons/si";
 
 export default function Hero1() {
   const t = useTranslations("Landing.Hero");
-  const { enabled: nanoEnabled } = useNanoConfig();
 
   return (
     <section className="w-full">
@@ -28,15 +24,6 @@ export default function Hero1() {
             </p>
           </div>
           <div className="flex flex-row flex-wrap items-center justify-center gap-2">
-            {nanoEnabled ? (
-              <I18nLink href="/nano" className="flex items-center gap-2">
-                <RainbowButton>{t("nanoBananaButton")}</RainbowButton>
-              </I18nLink>
-            ) : (
-              <I18nLink href="/nano" className="flex items-center gap-2">
-                <RainbowButton>{t("nanoHistoryButton")}</RainbowButton>
-              </I18nLink>
-            )}
             <Button
               className="h-11 rounded-xl border-2 border-indigo-500 bg-white px-8 py-2 text-indigo-500 hover:text-indigo-600"
               variant="outline"

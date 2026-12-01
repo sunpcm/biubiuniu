@@ -8,7 +8,6 @@
 "use client";
 
 import LocaleSwitcher from "@/components/LocaleSwitcher";
-import { useNanoConfig } from "@/components/nano/NanoConfigContext";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   DropdownMenu,
@@ -34,7 +33,6 @@ export default function MobileMenu() {
   const tHeader = useTranslations("Header");
 
   const rawHeaderLinks = tHeader.raw("links") as HeaderLink[];
-  const { enabled: nanoEnabled } = useNanoConfig();
   const headerLinks: HeaderLink[] = rawHeaderLinks.map((link) => ({
     ...applyPricingOverride(link),
     items: link.items?.map((item) => ({ ...item })),
@@ -53,7 +51,7 @@ export default function MobileMenu() {
           <I18nLink
             href="/"
             title={t("title")}
-            prefetch={true}
+            prefetch="auto"
             className="flex items-center space-x-1 font-bold"
           >
             <Image
@@ -78,7 +76,7 @@ export default function MobileMenu() {
                       <I18nLink
                         href={child.href}
                         title={child.name}
-                        prefetch={child.target && child.target === "_blank" ? false : true}
+                        prefetch={child.target && child.target === "_blank" ? false : "auto"}
                         target={child.target || "_self"}
                         rel={child.rel || undefined}
                         className="flex flex-col gap-y-1"
@@ -97,16 +95,11 @@ export default function MobileMenu() {
                 <I18nLink
                   href={link.href}
                   title={link.name}
-                  prefetch={link.target && link.target === "_blank" ? false : true}
+                  prefetch={link.target && link.target === "_blank" ? false : "auto"}
                   target={link.target || "_self"}
                   rel={link.rel || undefined}
                 >
                   {link.name}
-                  {link.href === "/nano" && !nanoEnabled && (
-                    <span className="text-muted-foreground/70 ml-1 text-xs">
-                      {tHeader("nanoClosed")}
-                    </span>
-                  )}
                 </I18nLink>
               </DropdownMenuItem>
             ),

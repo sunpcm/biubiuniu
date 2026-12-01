@@ -15,7 +15,6 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
-import { useNanoConfig } from "@/components/nano/NanoConfigContext";
 import { applyPricingOverride } from "@/config/public-paths";
 import { Link as I18nLink, usePathname } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
@@ -28,7 +27,6 @@ const HeaderLinks = () => {
   const pathname = usePathname();
 
   const rawHeaderLinks = tHeader.raw("links") as HeaderLink[];
-  const { enabled: nanoEnabled } = useNanoConfig();
   const headerLinks: HeaderLink[] = rawHeaderLinks
     .map((link) => ({
       ...applyPricingOverride(link),
@@ -53,7 +51,7 @@ const HeaderLinks = () => {
                           <I18nLink
                             href={child.href}
                             title={child.name}
-                            prefetch={child.target && child.target === "_blank" ? false : true}
+                            prefetch={child.target && child.target === "_blank" ? false : "auto"}
                             target={child.target || "_self"}
                             rel={child.rel || undefined}
                             className={cn(
@@ -85,7 +83,7 @@ const HeaderLinks = () => {
                 key={link.name}
                 href={link.href}
                 title={link.name}
-                prefetch={link.target && link.target === "_blank" ? false : true}
+                prefetch={link.target && link.target === "_blank" ? false : "auto"}
                 target={link.target || "_self"}
                 rel={link.rel || undefined}
                 className={cn(
@@ -94,11 +92,6 @@ const HeaderLinks = () => {
                 )}
               >
                 {link.name}
-                {link.href === "/nano" && !nanoEnabled && (
-                  <span className="text-muted-foreground/70 text-xs">
-                    {tHeader("nanoClosed")}
-                  </span>
-                )}
                 {link.target === "_blank" && (
                   <span className="text-xs">
                     <ExternalLink className="h-4 w-4" />

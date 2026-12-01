@@ -61,6 +61,7 @@ const withBundleAnalyzerWrapper = withBundleAnalyzer({
 
 const sentryConfig = {
   silent: !process.env.CI,
+  telemetry: false,
   authToken: process.env.SENTRY_AUTH_TOKEN,
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,

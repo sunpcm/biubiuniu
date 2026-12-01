@@ -31,7 +31,7 @@ const Header = async () => {
           <I18nLink
             href="/"
             title={t("title")}
-            prefetch={true}
+            prefetch="auto"
             className="flex items-center space-x-1"
           >
             <Image

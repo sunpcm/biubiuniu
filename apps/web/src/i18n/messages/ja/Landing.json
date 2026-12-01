@@ -6,15 +6,12 @@
       "href": "https://nexty.dev/#pricing"
     },
     "title": "小熏同学とお友達のクールなツールコレクション",
-    "description": "ここには確かに多くのクールなツールがありますが、Nano Bananaのトレンドに合わせるために、他のものは権限設定が間に合わず一時的に隠されています。後で時間があるときに一つずつ公開していきます。純粋に自慢のためです",
+    "description": "ここには確かに多くのクールなツールがありますが、一部は権限設定が間に合わず一時的に隠されています。後で時間があるときに一つずつ公開していきます。純粋に自慢のためです",
     "getStarted": "今すぐ開始",
     "getStartedLink": "https://nexty.dev/#pricing",
     "viewDocs": "ドキュメントを見る",
     "viewDocsLink": "https://nexty.dev/docs",
-    "nanoBananaButton": "🦙.🍌 Nano Banana",
-    "discordButton": "Discord参加",
-    "nanoPaused": "Nano Banana の新規生成は一時停止中です",
-    "nanoHistoryButton": "タスク履歴を見る"
+    "discordButton": "Discord参加"
   },
   "Features": {
     "badge": {

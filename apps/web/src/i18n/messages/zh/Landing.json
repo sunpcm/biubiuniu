@@ -6,15 +6,12 @@
       "href": "https://nexty.dev/#pricing"
     },
     "title": "小熏同学和他朋友们的酷炫工具合集",
-    "description": "这里雀食有很多酷炫的工具，但是，为了追Nano Banana热点，其他的来不及设置权限暂时隐藏了。后面有时间了会再一个一个开放出来，纯粹为了炫耀",
+    "description": "这里雀食有很多酷炫的工具，但是有些来不及设置权限暂时隐藏了。后面有时间了会再一个一个开放出来，纯粹为了炫耀",
     "getStarted": "立即开始",
     "getStartedLink": "https://nexty.dev/#pricing",
     "viewDocs": "查看文档",
     "viewDocsLink": "https://nexty.dev/docs",
-    "nanoBananaButton": "🦙.🍌 Nano Banana",
-    "discordButton": "Join Discord",
-    "nanoPaused": "Nano Banana 新生成入口暂时关闭",
-    "nanoHistoryButton": "查看任务历史"
+    "discordButton": "Join Discord"
   },
   "Features": {
     "badge": {

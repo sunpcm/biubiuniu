@@ -102,6 +102,8 @@ export default function Testimonials() {
                           alt={testimonial.author.name}
                           width={48}
                           height={48}
+                          loading="lazy"
+                          decoding="async"
                           className="rounded-full"
                         />
                       </div>

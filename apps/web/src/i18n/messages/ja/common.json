@@ -371,10 +371,6 @@
     "theme": "テーマ",
     "links": [
       {
-        "name": "Nano Banana",
-        "href": "/nano"
-      },
-      {
         "name": "機能特性",
         "href": "/#features"
       },
@@ -391,8 +387,7 @@
         "name": "ブログ",
         "href": "/blog"
       }
-    ],
-    "nanoClosed": "（新規生成停止中）"
+    ]
   },
   "Footer": {
     "Copyright": "著作権所有 © {year} {name} 全著作権保有。",

@@ -6,15 +6,12 @@
       "href": "https://nexty.dev/#pricing"
     },
     "title": "Xiaoxun and Friends' Cool Tools Collection",
-    "description": "There are indeed many cool tools here, but to catch up with the Nano Banana trend, others are temporarily hidden due to lack of time to set permissions. They will be opened one by one when I have time later, purely for showing off",
+    "description": "There are indeed many cool tools here, but some are temporarily hidden due to lack of time to set permissions. They will be opened one by one when I have time later, purely for showing off",
     "getStarted": "Get Started",
     "getStartedLink": "https://nexty.dev/#pricing",
     "viewDocs": "View Documentation",
     "viewDocsLink": "https://nexty.dev/docs",
-    "nanoBananaButton": "🦙.🍌 Nano Banana",
-    "discordButton": "Join Discord",
-    "nanoPaused": "New Nano Banana generation is temporarily paused",
-    "nanoHistoryButton": "View task history"
+    "discordButton": "Join Discord"
   },
   "Features": {
     "badge": {

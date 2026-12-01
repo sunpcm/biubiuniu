@@ -371,10 +371,6 @@
     "theme": "Theme",
     "links": [
       {
-        "name": "Nano Banana",
-        "href": "/nano"
-      },
-      {
         "name": "Features",
         "href": "/#features"
       },
@@ -391,8 +387,7 @@
         "name": "Blog",
         "href": "/blog"
       }
-    ],
-    "nanoClosed": "(new tasks paused)"
+    ]
   },
   "Footer": {
     "Copyright": "Copyright © {year} {name} All rights reserved.",
