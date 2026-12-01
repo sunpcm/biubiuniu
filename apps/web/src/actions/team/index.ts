@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Depends on @/lib/auth/server for getSession, @/lib/credits for
+ * [INPUT]: Depends on @/lib/auth/server for getFreshSession, @/lib/credits for
  *          getOrganizationBillingSummary and ENTITLED_SUBSCRIPTION_STATUSES,
  *          @/config/pricing for getPlanSeats, @/lib/db and schema for the
  *          member/invitation/subscriptions/creditTransactions/user tables
@@ -21,7 +21,7 @@
 
 import { getPlanSeats } from '@/config/pricing';
 import { actionResponse, ActionResult } from '@/lib/action-response';
-import { getSession } from '@/lib/auth/server';
+import { getFreshSession } from '@/lib/auth/server';
 import type { BillingSummary } from '@/lib/credits';
 import {
   ENTITLED_SUBSCRIPTION_STATUSES,
@@ -77,7 +77,7 @@ export interface TeamOverview {
 export async function getTeamOverview(
   organizationId: string
 ): Promise<ActionResult<TeamOverview>> {
-  const session = await getSession();
+  const session = await getFreshSession();
   const user = session?.user;
   if (!user) return actionResponse.unauthorized();
   if (!organizationId) {
@@ -170,7 +170,7 @@ export async function getTeamCreditHistory(params: {
   pageIndex: number;
   pageSize: number;
 }): Promise<ActionResult<TeamCreditHistoryPage>> {
-  const session = await getSession();
+  const session = await getFreshSession();
   const user = session?.user;
   if (!user) return actionResponse.unauthorized();
 

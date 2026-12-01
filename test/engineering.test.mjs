@@ -8,6 +8,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import { seedConsumerLock } from "../scripts/consumer-lock.mjs";
 
 const execFileAsync = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -281,7 +282,11 @@ test("private package roots and environment file boundaries are enforced", async
     assert.equal(existsSync(filePath), true, `${entry.path} must have a package.json`);
     const manifest = await readJson(filePath);
     assert.equal(manifest.name, entry.name, `${entry.path} manifest name must match allowlist`);
-    assert.notEqual(manifest.private, true, `${entry.path} is allowlisted and must remain publishable`);
+    assert.notEqual(
+      manifest.private,
+      true,
+      `${entry.path} is allowlisted and must remain publishable`,
+    );
   }
   assert.equal(
     allowlistedPaths.size,
@@ -404,6 +409,27 @@ test("real tarball installs outside workspace and loads Tailwind sorting", async
   await fs.writeFile(inputPath, original);
 
   const install = consumerInstallArguments();
+  if (install.mode === "offline") {
+    const consumerManifest = await readJson(path.join(consumerDir, "package.json"));
+    await assert.rejects(
+      seedConsumerLock(root, consumerDir, {
+        ...consumerManifest,
+        devDependencies: {
+          [prettierPackageName]: consumerManifest.devDependencies[prettierPackageName],
+        },
+      }),
+      /requires explicit peer prettier/,
+    );
+    await assert.rejects(
+      seedConsumerLock(root, consumerDir, {
+        ...consumerManifest,
+        devDependencies: { ...consumerManifest.devDependencies, prettier: "99.99.99" },
+      }),
+      /absent from the reviewed lock/,
+    );
+    await seedConsumerLock(root, consumerDir, consumerManifest);
+    install.args.push("--frozen-lockfile");
+  }
   await run(pnpmExecutable, install.args, { cwd: consumerDir });
 
   const installedDir = await fs.realpath(

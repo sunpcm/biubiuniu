@@ -12,12 +12,11 @@
  * this file only binds the app's `@/lib/db` schema and pricing seat catalog.
  */
 
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createPgAuthAdapter, assemblePgAuth } from "@sunpcm/niu-persistence-pg/composition";
 import type { BetterAuthPlugin } from "better-auth";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import {
-  createAuth,
   type AuthBillingPort,
   type AuthCapabilities,
   type AuthLogger,
@@ -34,32 +33,12 @@ import { createPgCommerceBillingQueries } from "@sunpcm/niu-persistence-pg/comme
 
 import { getPlanSeats } from "@/config/pricing";
 import { siteConfig } from "@/config/site";
-import {
-  account,
-  invitation,
-  member,
-  organization,
-  session,
-  user,
-  verification,
-} from "@/lib/db/schema";
 
 export type AuthDb = PostgresJsDatabase<Record<string, unknown>>;
 
 /** The Better Auth drizzle adapter for the shared Auth identity tables. */
 export function createAuthAdapter(db: AuthDb) {
-  return drizzleAdapter(db, {
-    provider: "pg",
-    schema: {
-      user,
-      session,
-      account,
-      verification,
-      organization,
-      member,
-      invitation,
-    },
-  });
+  return createPgAuthAdapter(db);
 }
 
 /**
@@ -75,10 +54,8 @@ export function createAuthPolicyStoreBound(
   const billingQueries = createPgCommerceBillingQueries({ seatCatalog });
   const policyStore = createAuthPolicyStore({ db, billingQueries });
   const billing: AuthBillingPort = {
-    getOrgSeatCap: (organizationId) =>
-      billingQueries.getOrgSeatCap(db, organizationId),
-    hasLivePersonalSubscription: (userId) =>
-      billingQueries.hasLivePersonalSubscription(db, userId),
+    getOrgSeatCap: (organizationId) => billingQueries.getOrgSeatCap(db, organizationId),
+    hasLivePersonalSubscription: (userId) => billingQueries.hasLivePersonalSubscription(db, userId),
     getOrganizationDeletionBlockers: (organizationId) =>
       billingQueries.getOrganizationDeletionBlockers(db, organizationId),
   };
@@ -140,11 +117,9 @@ export function assembleAuth<
     clock,
   } = deps;
 
-  const adapter = createAuthAdapter(db);
-
-  return createAuth({
+  return assemblePgAuth({
     site: { name: siteConfig.name, url: siteConfig.url },
-    adapter,
+    db,
     policyStore,
     billing,
     mail,

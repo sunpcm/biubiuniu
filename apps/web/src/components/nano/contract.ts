@@ -12,20 +12,19 @@ export const NANO_LIST_PAGE_SIZE = 20;
  * so its value cannot be attributed to anyone: it is deleted, never migrated.
  */
 export const NANO_LEGACY_LOCAL_TASK_KEY = "nexty:nano:last-task-id:v1";
-const NANO_LOCAL_TASK_KEY_PREFIX = "nexty:nano:last-task-id:v2:";
+const NANO_LOCAL_TASK_KEY_PREFIX = "nexty:nano:last-task-id:v3:";
 
 /**
- * Client mirror of the server's balance-owning subject (`org:<id>` in a team
- * workspace, otherwise `user:<id>`). The server authorizes every task read by
- * this subject, so client state must be scoped by it too: the same user in a
- * different workspace is a different subject.
+ * UI cache identity, not the balance subject or an authorization decision.
+ * Two users in the same team must never share remembered task state. The old
+ * v2 team key lacked the user component and is intentionally not migrated.
  */
 export function nanoClientSubjectKey(
   userId: string | null | undefined,
   activeOrganizationId: string | null | undefined,
 ): string | null {
   if (!userId) return null;
-  return activeOrganizationId ? `org:${activeOrganizationId}` : `user:${userId}`;
+  return JSON.stringify([userId, activeOrganizationId || null]);
 }
 
 /** Per-subject "last task" localStorage key. */

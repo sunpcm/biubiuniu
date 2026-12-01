@@ -95,7 +95,9 @@
       "title": "生涯统计",
       "orders": "订单数",
       "netRevenue": "净收入",
-      "creditsConsumed": "累计消耗积分"
+      "noSettledOrders": "无已结算订单",
+      "creditsConsumed": "累计消耗积分",
+      "creditsConsumedHint": "包含消耗后又退回的积分。"
     },
     "tabs": {
       "credits": "积分流水",

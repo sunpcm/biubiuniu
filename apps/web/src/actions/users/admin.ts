@@ -26,7 +26,8 @@
  *           types UserWithSource, AdminUserDetail
  * [POS]: The admin side of actions/users — user list/detail queries and account
  *        management (ban / role / delete); the detail aggregates balances,
- *        subscription and lifetime stats for the admin/users/[userId] page
+ *        subscription and lifetime stats (shared per-currency net spend, all
+ *        orders count and gross credit usage) for the admin/users/[userId] page
  * [PROTOCOL]: Update this header on changes, then check CLAUDE.md
  */
 
@@ -106,6 +107,39 @@ export interface GetUsersResult {
 
 const DEFAULT_PAGE_SIZE = 20;
 
+/** Shared lifetime net spend: only settled orders, grouped by user and lowercased
+ * currency. Full refunds retain a zero entry; no settled orders have no entry.
+ * For detail, constrain the inner aggregation to the requested user. The list
+ * also consumes the primary-currency sum for its existing server-side sort.
+ */
+function buildUserSpent(userId?: string) {
+  const spentCurrency = sql<string>`LOWER(${ordersSchema.currency})`;
+  const spentByCurrency = db
+    .select({
+      userId: ordersSchema.userId,
+      currency: spentCurrency.as('spent_currency'),
+      cents: sql<number>`SUM(${ordersSchema.amountTotal} - ${ordersSchema.amountRefunded})`.as('spent_cents'),
+    })
+    .from(ordersSchema)
+    .where(
+      and(
+        userId === undefined ? isNotNull(ordersSchema.userId) : eq(ordersSchema.userId, userId),
+        inArray(ordersSchema.status, ['completed', 'partially_refunded', 'refunded'])
+      )
+    )
+    .groupBy(ordersSchema.userId, spentCurrency)
+    .as('spent_by_currency');
+  return db
+    .select({
+      userId: spentByCurrency.userId,
+      primaryCents: sql<number>`COALESCE(SUM(${spentByCurrency.cents}) FILTER (WHERE ${spentByCurrency.currency} = ${DEFAULT_CURRENCY}), 0)`.as('primary_spent_cents'),
+      breakdown: sql<SpentBreakdownEntry[]>`json_agg(json_build_object('currency', ${spentByCurrency.currency}, 'cents', ${spentByCurrency.cents}) ORDER BY ${spentByCurrency.cents} DESC)`.as('spent_breakdown'),
+    })
+    .from(spentByCurrency)
+    .groupBy(spentByCurrency.userId)
+    .as('user_spent');
+}
+
 export async function getUsers({
   pageIndex = 0,
   pageSize = DEFAULT_PAGE_SIZE,
@@ -174,41 +208,7 @@ export async function getUsers({
       .groupBy(sessionSchema.userId)
       .as('last_active');
 
-    // ── Lifetime net spend derivation ─────────────────────────────────
-    // The orders table IS the spend source of truth: net = Σ(amountTotal -
-    // amountRefunded) in cents, and a refund rewrites the original row so the
-    // aggregate shrinks by itself. Only settled orders count: pending (eCheck
-    // clearing) and failed rows carry an amount that was never collected.
-    // Multi-provider means multi-currency, so a sum never crosses a currency:
-    // the inner query groups by (userId, currency), the outer one folds that
-    // into one JSON breakdown per user plus the primary-currency total the
-    // column shows and sorts by. Codes are lowercased because providers
-    // disagree on case (Stripe "usd", PayPal "USD").
-    const spentCurrency = sql<string>`LOWER(${ordersSchema.currency})`;
-    const spentByCurrency = db
-      .select({
-        userId: ordersSchema.userId,
-        currency: spentCurrency.as('spent_currency'),
-        cents: sql<number>`SUM(${ordersSchema.amountTotal} - ${ordersSchema.amountRefunded})`.as('spent_cents'),
-      })
-      .from(ordersSchema)
-      .where(
-        and(
-          isNotNull(ordersSchema.userId),
-          inArray(ordersSchema.status, ['completed', 'partially_refunded', 'refunded'])
-        )
-      )
-      .groupBy(ordersSchema.userId, spentCurrency)
-      .as('spent_by_currency');
-    const userSpent = db
-      .select({
-        userId: spentByCurrency.userId,
-        primaryCents: sql<number>`COALESCE(SUM(${spentByCurrency.cents}) FILTER (WHERE ${spentByCurrency.currency} = ${DEFAULT_CURRENCY}), 0)`.as('primary_spent_cents'),
-        breakdown: sql<SpentBreakdownEntry[]>`json_agg(json_build_object('currency', ${spentByCurrency.currency}, 'cents', ${spentByCurrency.cents}) ORDER BY ${spentByCurrency.cents} DESC)`.as('spent_breakdown'),
-      })
-      .from(spentByCurrency)
-      .groupBy(spentByCurrency.userId)
-      .as('user_spent');
+    const userSpent = buildUserSpent();
 
     const totalCreditsSql = sql<number>`COALESCE(${creditBalances.subscriptionCredits}, 0) + COALESCE(${creditBalances.purchasedCredits}, 0)`;
 
@@ -340,9 +340,9 @@ export interface AdminUserDetail {
   billing: BillingSummary
   lifetime: {
     ordersCount: number
-    /** Net revenue from this user: Σ(amountTotal - amountRefunded), cents */
-    netRevenueCents: number
-    /** Total credits burned on features (positive number) */
+    /** Lifetime net revenue per settled-order currency; empty without settled orders. */
+    netRevenueBreakdown: SpentBreakdownEntry[]
+    /** Gross feature usage, including credits subsequently returned (positive number). */
     creditsConsumed: number
   }
 }
@@ -379,17 +379,18 @@ export async function getUserDetailForAdmin({
       return actionResponse.notFound('User not found.');
     }
 
-    const [billing, [orderTotals], [usageTotals]] = await Promise.all([
+    const userSpent = buildUserSpent(userId);
+    const [billing, [orderTotals], [spendTotals], [usageTotals]] = await Promise.all([
       getUserBillingSummary(userId),
       db
         .select({
           ordersCount: count(),
-          netRevenueCents: sql`COALESCE(SUM(${ordersSchema.amountTotal} - ${ordersSchema.amountRefunded}), 0)`.mapWith(
-            Number
-          ),
         })
         .from(ordersSchema)
         .where(eq(ordersSchema.userId, userId)),
+      db
+        .select({ breakdown: userSpent.breakdown })
+        .from(userSpent),
       db
         .select({
           creditsConsumed: sql`COALESCE(SUM(-${creditTransactions.amount}), 0)`.mapWith(
@@ -410,7 +411,7 @@ export async function getUserDetailForAdmin({
       billing,
       lifetime: {
         ordersCount: orderTotals.ordersCount,
-        netRevenueCents: orderTotals.netRevenueCents,
+        netRevenueBreakdown: spendTotals?.breakdown ?? [],
         creditsConsumed: usageTotals.creditsConsumed,
       },
     });

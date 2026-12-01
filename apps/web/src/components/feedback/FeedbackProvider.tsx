@@ -2,7 +2,7 @@
  * [INPUT]: Depends on @/constants/feedback for FEEDBACK_DRAFT_KEY/FEEDBACK_DRAFT_TTL
  * [OUTPUT]: Exports FeedbackProvider component, useFeedback hook
  * [POS]: Context provider for feedback dialog state and localStorage draft persistence,
- *        consumed by FeedbackFab, FeedbackDialog, FeedbackForm
+ *        plus a confirmed submission revision shared with FeedbackList
  * [PROTOCOL]: Update this header on changes, then check CLAUDE.md
  */
 
@@ -36,6 +36,8 @@ type FeedbackContextType = {
   draft: FeedbackDraft | null;
   saveDraft: (data: Omit<FeedbackDraft, "savedAt">) => void;
   clearDraft: () => void;
+  submissionRevision: number;
+  confirmSubmission: () => void;
 };
 
 // ============================================================
@@ -102,6 +104,7 @@ function removeDraft(): void {
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState<FeedbackDraft | null>(null);
+  const [submissionRevision, setSubmissionRevision] = useState(0);
 
   useEffect(() => {
     setDraft(readDraft());
@@ -120,6 +123,10 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
     setDraft(null);
   }, []);
 
+  const confirmSubmission = useCallback(() => {
+    setSubmissionRevision((revision) => revision + 1);
+  }, []);
+
   return (
     <FeedbackContext.Provider
       value={{
@@ -129,6 +136,8 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
         draft,
         saveDraft,
         clearDraft,
+        submissionRevision,
+        confirmSubmission,
       }}
     >
       {children}

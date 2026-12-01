@@ -1,10 +1,23 @@
 {
   "switcher": {
     "label": "工作区",
+    "menuLabel": "工作区列表",
+    "triggerLabel": "工作区：{workspace}",
     "personal": "个人",
+    "unknownWorkspace": "未知工作区",
+    "workspaceUnavailable": "工作区不可用",
     "createTeam": "创建团队",
     "manageTeam": "团队设置",
-    "switchFailed": "切换工作区失败。"
+    "switchFailed": "暂时无法确认工作区是否已切换。",
+    "loading": "正在检查工作区…",
+    "sessionExpired": "登录会话已失效",
+    "sessionExpiredHint": "请重新登录后切换工作区。",
+    "forbidden": "无法访问组织列表",
+    "forbiddenHint": "账户仍保持登录，但当前无法加载组织列表。",
+    "loadFailed": "加载工作区失败",
+    "retryHint": "暂时无法确认当前工作区状态。请重新检查或重试。",
+    "recheck": "重新检查",
+    "signInAgain": "重新登录"
   },
   "invite": {
     "metaTitle": "团队邀请",
@@ -18,10 +31,25 @@
     "declined": "已拒绝邀请。",
     "invalid": "邀请无效或已过期。",
     "invalidHint": "请联系团队所有者重新发送邀请。",
+    "loadFailed": "加载邀请失败",
+    "loadFailedHint": "系统没有将该邀请判定为无效。请在网络稳定后重新检查。",
+    "sessionExpired": "登录会话已失效",
+    "sessionExpiredHint": "请重新登录后检查这份邀请。",
     "wrongAccount": "这份邀请发给了另一个邮箱。请用受邀邮箱登录后再接受。",
+    "wrongAccountHint": "这是账户或组织权限不匹配，不代表全局登录会话失效。",
     "switchAccount": "退出并换账号登录",
+    "switchFailed": "暂时无法确认退出结果。",
+    "signInAgain": "重新登录",
+    "retry": "重新检查",
+    "retryHint": "暂时无法确认操作结果。系统不会自动重复执行；请重新检查或重试。",
     "backHome": "返回首页",
-    "acceptFailed": "接受邀请失败，可能已过期或团队席位已满。"
+    "acceptFailed": "接受邀请失败，可能已过期或团队席位已满。",
+    "declineFailed": "拒绝邀请失败，请重试。",
+    "declining": "正在拒绝…",
+    "activationFailed": "邀请已接受，但团队工作区未能打开",
+    "activationFailedHint": "邀请已经接受，请只重试打开团队，不要再次接受邀请。",
+    "retryActivation": "重试打开团队",
+    "continueToTeam": "继续进入团队"
   },
   "page": {
     "metaTitle": "团队",
@@ -33,11 +61,24 @@
       "createButton": "创建团队",
       "creating": "创建中…",
       "createFailed": "创建团队失败，请重试。",
+      "nameLabel": "团队名称",
       "chooseTitle": "选择团队",
       "chooseDescription": "你当前处于个人工作区，选择一个团队进行管理。",
       "createAnother": "创建新团队",
       "back": "返回",
-      "switchFailed": "切换工作区失败。"
+      "switchFailed": "暂时无法确认工作区是否已切换。",
+      "loading": "正在加载团队…",
+      "loadFailed": "加载团队失败",
+      "loadFailedHint": "暂时无法确认登录和工作区状态。请重新加载团队列表或重试。",
+      "sessionExpired": "登录会话已失效",
+      "sessionExpiredHint": "请重新登录后加载团队。",
+      "forbidden": "无法访问组织",
+      "forbiddenHint": "账户仍保持登录，但当前组织操作没有权限。",
+      "signInAgain": "重新登录",
+      "retryHint": "暂时无法确认当前工作区状态。请重新检查或重试。",
+      "activationFailed": "团队已创建，但工作区未能打开",
+      "activationFailedHint": "团队已经存在，请只重试打开团队，不要重复创建。",
+      "retryActivation": "重试打开团队"
     },
     "subscription": {
       "title": "团队套餐",
@@ -70,6 +111,11 @@
       "title": "成员与席位",
       "seats": "{used}/{total} 席位",
       "you": "（我）",
+      "roleFor": "{name} 的角色",
+      "refreshFailed": "刷新成员失败",
+      "refreshFailedHint": "当前数据仍会保留，请再次刷新。",
+      "refreshAfterSuccessTitle": "操作已成功，但页面刷新失败",
+      "refreshAfterSuccessDescription": "请勿重复操作。刷新成员数据即可查看已确认的结果。",
       "role": {
         "owner": "所有者",
         "admin": "管理员",
@@ -83,6 +129,8 @@
       "roleUpdateFailed": "更新角色失败，请重试。",
       "invite": {
         "emailPlaceholder": "teammate@example.com",
+        "emailLabel": "受邀人邮箱",
+        "roleLabel": "受邀人角色",
         "button": "邀请",
         "sent": "邀请已发送。",
         "seatsFull": "席位已满。请升级团队套餐或先移除成员。",
@@ -95,6 +143,7 @@
         "canceled": "已取消邀请。",
         "cancelFailed": "取消邀请失败，请重试。",
         "copyLink": "复制邀请链接",
+        "cancelInvitation": "取消邀请",
         "copyFailed": "复制链接失败，请手动复制。"
       },
       "leave": {
@@ -102,7 +151,9 @@
         "description": "确定离开这个团队吗？你将立即失去共享积分池的使用权。",
         "confirm": "离开",
         "failed": "离开团队失败，请重试。",
-        "left": "你已离开该团队。"
+        "left": "你已离开该团队。",
+        "activationFailed": "已离开团队，但个人工作区未能打开",
+        "retryActivation": "重试打开个人工作区"
       }
     },
     "activity": {
@@ -139,6 +190,16 @@
       "range": "第 {from}-{to} 条，共 {total} 条"
     },
     "loadError": "加载数据失败，请重试。",
+    "refreshFailed": "刷新团队页面失败",
+    "recovery": {
+      "sessionExpired": "登录会话已失效",
+      "sessionExpiredHint": "请重新登录后继续。",
+      "forbidden": "组织权限不足",
+      "forbiddenHint": "账户仍保持登录，但当前组织操作没有权限。",
+      "transientHint": "当前数据已保留。请在网络稳定后重试。",
+      "rejectedHint": "请求未被接受，请刷新当前状态后再试。",
+      "signInAgain": "重新登录"
+    },
     "retry": "重试",
     "refresh": "刷新"
   }

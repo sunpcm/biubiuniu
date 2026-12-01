@@ -1,5 +1,7 @@
 # @sunpcm/niu-contracts
 
+本页只维护接口/使用说明；功能定义、架构与进度分别见 [README 统一导航](../../README.md)，不在这里维护验收结论。
+
 Cross-boundary primitive contracts shared by domain and persistence packages.
 This is a pure TypeScript leaf package with no runtime dependencies, no
 framework, and no environment access.

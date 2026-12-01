@@ -1,0 +1,162 @@
+{
+  "archivedAt": "2026-11-21",
+  "purpose": "Historical input snapshots only; current feature/status/issues authority is root TODO.md",
+  "files": [
+    {
+      "originalPath": "README.md",
+      "archivedPath": "docs/archive/2026-11-21/root/README.md",
+      "sha256": "3247bf576f21bc5e800d7193b4dd23ceebe63f1c33a7c802e2775c1a5f4ba1d4",
+      "lines": 173
+    },
+    {
+      "originalPath": "HANDOFF.md",
+      "archivedPath": "docs/archive/2026-11-21/root/HANDOFF.md",
+      "sha256": "a3a79453330679621f2804ed0d3436a6af90df6549dc7d7b0ac0954592ad48ca",
+      "lines": 458
+    },
+    {
+      "originalPath": "TODO.md",
+      "archivedPath": "docs/archive/2026-11-21/root/TODO.md",
+      "sha256": "4d5600f73cd7576bb713cbadfaa12fc25d8f101817fe31a1fd6e6089bffaabdc",
+      "lines": 258
+    },
+    {
+      "originalPath": "MIGRATION_LOG.md",
+      "archivedPath": "docs/archive/2026-11-21/root/MIGRATION_LOG.md",
+      "sha256": "085841a0f7039543069372a1811ecc20bf20033a5503b625eae3336943f16e0b",
+      "lines": 159
+    },
+    {
+      "originalPath": "ENHANCE_LOG.md",
+      "archivedPath": "docs/archive/2026-11-21/root/ENHANCE_LOG.md",
+      "sha256": "92fcb96fb651ccb7e3f06cd51f745c95023ade66a6bed03e908c0aa634cfce4c",
+      "lines": 68
+    },
+    {
+      "originalPath": "QA_TESTING.md",
+      "archivedPath": "docs/archive/2026-11-21/root/QA_TESTING.md",
+      "sha256": "b72a7c175a4a18526974d52da1e05ef514d961d644787c66a7f8142b5b46537d",
+      "lines": 222
+    },
+    {
+      "originalPath": "docs/platform-architecture.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/platform-architecture.md",
+      "sha256": "5ffd8638dc547bdb5530125d6616d1086c55dcffb7612dc8e88efa497313443f",
+      "lines": 310
+    },
+    {
+      "originalPath": "docs/external-acceptance.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/external-acceptance.md",
+      "sha256": "e8a965bc33c4ae45b52fb5586325cc9d2cf2274321283031739c034dbb353928",
+      "lines": 306
+    },
+    {
+      "originalPath": "docs/local-release.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/local-release.md",
+      "sha256": "4d409c3065de61f32126475e0d5e7407121b9c790cc3104e7c07189d150ff0f0",
+      "lines": 252
+    },
+    {
+      "originalPath": "docs/agent-review-loop.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/agent-review-loop.md",
+      "sha256": "b05d10973d6ba5c387205315a441742a75d77c46764f43dfdb0aadb4a2f017d6",
+      "lines": 133
+    },
+    {
+      "originalPath": "docs/local-pg-tests.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/local-pg-tests.md",
+      "sha256": "d46bb11475404dce2e7f1695071ebf7c93656861d3cec7efc0a41221c1f8b7c5",
+      "lines": 56
+    },
+    {
+      "originalPath": "release/README.md",
+      "archivedPath": "docs/archive/2026-11-21/release/README.md",
+      "sha256": "6e51ea1ed62312d2ed27c85a578f84a106c4d5aa3dc1ecad08703a17d185f9b5",
+      "lines": 23
+    },
+    {
+      "originalPath": "docs/plans/2026-11-04-nexty-platform-migration.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/plans/2026-11-04-nexty-platform-migration.md",
+      "sha256": "a491815a4ca7b4994fd52bb5bd715f2c369afc0b20a258b8e7e4674c71c5b9b4",
+      "lines": 613
+    },
+    {
+      "originalPath": "docs/plans/2026-11-11-nano-followups.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/plans/2026-11-11-nano-followups.md",
+      "sha256": "fbc6c266ffe054880643539f76c0b9cdc3aeb376f5c8a822923f316924421af6",
+      "lines": 145
+    },
+    {
+      "originalPath": "docs/plans/2026-11-11-platform-roadmap.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/plans/2026-11-11-platform-roadmap.md",
+      "sha256": "7bcc3305e92a8e6d9078dc69d1a58a64c3fe3b0ee29925607174f4ecd5e80963",
+      "lines": 165
+    },
+    {
+      "originalPath": "docs/plans/2026-11-17-platform-phase1-design.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/plans/2026-11-17-platform-phase1-design.md",
+      "sha256": "6369132a0da0a16c1e0f0c8fc5fa0031b90b8663ac0dfd56f4803052fd7dcedf",
+      "lines": 118
+    },
+    {
+      "originalPath": "docs/plans/2026-11-18-platform-phase2-design.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/plans/2026-11-18-platform-phase2-design.md",
+      "sha256": "77d58537d71617ad61208a6cde7cc4adb462045a8ce48d9dd638a76599b04e9d",
+      "lines": 95
+    },
+    {
+      "originalPath": "docs/plans/2026-11-21-platform-assembly-friction.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/plans/2026-11-21-platform-assembly-friction.md",
+      "sha256": "199c34145f97480eda1a1c9258ebe618db5e9db6d48f63dd380c56b12a051d5a",
+      "lines": 81
+    },
+    {
+      "originalPath": "docs/plans/2026-11-21-platform-phase3-design-r1.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/plans/2026-11-21-platform-phase3-design-r1.md",
+      "sha256": "3230bda72c01548a2999f77ceb4e6d4f6ea3866f15269bd5586eb9925e0d6fd7",
+      "lines": 79
+    },
+    {
+      "originalPath": "docs/plans/2026-11-21-platform-phase3-design.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/plans/2026-11-21-platform-phase3-design.md",
+      "sha256": "cf690048119051f21c406dcac8ec6ffe173492963db9830eceafe42d503f36dc",
+      "lines": 66
+    },
+    {
+      "originalPath": "docs/modules/admin-credits-auth-sso.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/modules/admin-credits-auth-sso.md",
+      "sha256": "14d0f77b93d2e54c94fe6da67d58f4d2482354df9b73502006caf93cc8a267c4",
+      "lines": 108
+    },
+    {
+      "originalPath": "docs/modules/brand-locales.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/modules/brand-locales.md",
+      "sha256": "e59ed505848c1ab472260103ce82c4fb2e68ed570a199e9f3e33a1863a304165",
+      "lines": 20
+    },
+    {
+      "originalPath": "docs/modules/db-assembly.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/modules/db-assembly.md",
+      "sha256": "8e5b62c5c61d0b86af3282e3d46c1224c850894c4370e621552b99dc1d9231bc",
+      "lines": 63
+    },
+    {
+      "originalPath": "docs/modules/legacy-pricing.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/modules/legacy-pricing.md",
+      "sha256": "701782149f7a044216e589c686d4ec659bccc7baee3881f9606b54c96330a676",
+      "lines": 17
+    },
+    {
+      "originalPath": "docs/modules/nano-product.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/modules/nano-product.md",
+      "sha256": "63e3ed9de4c1ae11011beb8f72e7d4ee511567d87199c501974615a8886b5bc4",
+      "lines": 69
+    },
+    {
+      "originalPath": "docs/modules/nano-runtime.md",
+      "archivedPath": "docs/archive/2026-11-21/docs/modules/nano-runtime.md",
+      "sha256": "6f05383e26c4d42e61ed2f7ff13eb24fd804cc93b283158a9ebeeef9e37c7119",
+      "lines": 80
+    }
+  ]
+}

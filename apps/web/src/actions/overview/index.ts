@@ -7,7 +7,8 @@
  *           getOverviewAttention / getRecentOrders and their result types
  * [POS]: actions/overview — sole data source of the admin overview page, read-only
  *        aggregates with no write path; the five entry points map one-to-one onto
- *        the page's five Suspense sections, each streaming independently
+ *        the page's five Suspense sections, each streaming independently; order
+ *        and activity events use half-open UTC windows; stock metrics stay live
  * [PROTOCOL]: Update this header on changes, then check CLAUDE.md
  */
 
@@ -33,7 +34,7 @@ import {
   type OrderType,
 } from '@/lib/db/schema'
 import { getErrorMessage } from '@/lib/error-utils'
-import { and, count, desc, eq, gte, inArray, or, sql, type SQL } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { DAY_MS, resolveWindow, utcDayKey, type OverviewRange } from './range'
 
@@ -41,6 +42,8 @@ import { DAY_MS, resolveWindow, utcDayKey, type OverviewRange } from './range'
 //  Conventions (uniform across the page)
 //  - Amounts: integer cents; net = amount_total - amount_refunded (a refund
 //    rewrites the original order, so there are no refund rows to special-case).
+//  - Order revenue/count use createdAt; refund totals use refundedAt, even for
+//    older orders. Both current event windows are [start, end).
 //  - Settled orders = completed / partially_refunded / refunded; pending
 //    (in flight) and failed (bounced) are audit-trail rows: no revenue, no sale.
 //  - Reporting currency: the currency of the first active plan in the pricing
@@ -54,8 +57,8 @@ import { DAY_MS, resolveWindow, utcDayKey, type OverviewRange } from './range'
 //  - MRR: active + past_due subscriptions converted to a monthly rate at the
 //    configured price (yearly / 12); trialing is counted separately and does
 //    not enter MRR.
-//  - Churn: subscriptions entering the terminal canceled / expired state
-//    within this window.
+//  - Churn: terminal canceled / expired subscriptions use endedAt, falling back
+//    to canceledAt. Activity events use [start, end); stock metrics stay live.
 // ────────────────────────────────────────────────────────────────
 
 const REPORTING_CURRENCY = (activePricingPlans[0]?.currency ?? 'USD').toUpperCase()
@@ -79,6 +82,10 @@ const sumWhere = (expr: SQL, cond: SQL) =>
  * a template the conversion has to be done by hand.
  */
 const ts = (date: Date) => sql`${date.toISOString()}::timestamptz`
+
+/** Half-open event window, using parameterized UTC timestamps. */
+const inWindow = (event: AnyPgColumn | SQL, start: Date, end: Date) =>
+  sql`${event} >= ${ts(start)} AND ${event} < ${ts(end)}`
 
 /** COUNT(*) FILTER (WHERE cond) → number */
 const countWhere = (cond: SQL) => sql`COUNT(*) FILTER (WHERE ${cond})`.mapWith(Number)
@@ -133,8 +140,19 @@ export const getOverviewKpis = async (
   if (denied) return denied
   try {
     const w = resolveWindow(range)
-    const inCurrent = sql`${orders.createdAt} >= ${ts(w.start)}`
-    const inPrevious = sql`${orders.createdAt} >= ${ts(w.prevStart)} AND ${orders.createdAt} < ${ts(w.start)}`
+    const inCurrent = inWindow(orders.createdAt, w.start, w.end)
+    const inPrevious = inWindow(orders.createdAt, w.prevStart, w.start)
+    const refundedInCurrent = inWindow(orders.refundedAt, w.start, w.end)
+    const signupCurrent = inWindow(user.createdAt, w.start, w.end)
+    const signupPrevious = inWindow(user.createdAt, w.prevStart, w.start)
+    const creditCurrent = inWindow(creditTransactions.createdAt, w.start, w.end)
+    const creditPrevious = inWindow(creditTransactions.createdAt, w.prevStart, w.start)
+    const addedInCurrent = inWindow(subscriptions.createdAt, w.start, w.end)
+    const churnInCurrent = inWindow(
+      sql`COALESCE(${subscriptions.endedAt}, ${subscriptions.canceledAt})`,
+      w.start,
+      w.end
+    )
 
     const [[orderRow], [userRow], [creditRow], mrrRows, [movementRow]] = await Promise.all([
       db
@@ -143,7 +161,7 @@ export const getOverviewKpis = async (
           revenuePrevious: sumWhere(netAmount, sql`${inPrevious} AND ${inReportingCurrency}`),
           refunds: sumWhere(
             sql`${orders.amountRefunded}`,
-            sql`${orders.refundedAt} >= ${ts(w.start)} AND ${inReportingCurrency}`
+            sql`${refundedInCurrent} AND ${inReportingCurrency}`
           ),
           ordersCurrent: countWhere(inCurrent),
           ordersPrevious: countWhere(inPrevious),
@@ -152,40 +170,34 @@ export const getOverviewKpis = async (
         .where(
           and(
             inArray(orders.status, SETTLED_STATUSES),
-            or(gte(orders.createdAt, w.prevStart), gte(orders.refundedAt, w.start))
+            or(inWindow(orders.createdAt, w.prevStart, w.end), refundedInCurrent)
           )
         ),
       db
         .select({
           total: count(),
-          current: countWhere(sql`${user.createdAt} >= ${ts(w.start)}`),
-          previous: countWhere(
-            sql`${user.createdAt} >= ${ts(w.prevStart)} AND ${user.createdAt} < ${ts(w.start)}`
-          ),
+          current: countWhere(signupCurrent),
+          previous: countWhere(signupPrevious),
         })
         .from(user)
         .where(eq(user.isAnonymous, false)),
       db
         .select({
-          consumedCurrent: sumWhere(
-            sql`-${creditTransactions.amount}`,
-            sql`${creditTransactions.createdAt} >= ${ts(w.start)}`
-          ),
-          consumedPrevious: sumWhere(
-            sql`-${creditTransactions.amount}`,
-            sql`${creditTransactions.createdAt} < ${ts(w.start)}`
-          ),
-          activeCurrent: sql`COUNT(DISTINCT ${creditTransactions.userId}) FILTER (WHERE ${creditTransactions.type} = 'usage' AND ${creditTransactions.createdAt} >= ${ts(w.start)})`.mapWith(
-            Number
-          ),
-          activePrevious: sql`COUNT(DISTINCT ${creditTransactions.userId}) FILTER (WHERE ${creditTransactions.type} = 'usage' AND ${creditTransactions.createdAt} < ${ts(w.start)})`.mapWith(
-            Number
-          ),
+          consumedCurrent: sumWhere(sql`-${creditTransactions.amount}`, creditCurrent),
+          consumedPrevious: sumWhere(sql`-${creditTransactions.amount}`, creditPrevious),
+          activeCurrent: sql`
+            COUNT(DISTINCT ${creditTransactions.userId})
+              FILTER (WHERE ${creditTransactions.type} = 'usage' AND ${creditCurrent})
+          `.mapWith(Number),
+          activePrevious: sql`
+            COUNT(DISTINCT ${creditTransactions.userId})
+              FILTER (WHERE ${creditTransactions.type} = 'usage' AND ${creditPrevious})
+          `.mapWith(Number),
         })
         .from(creditTransactions)
         .where(
           and(
-            gte(creditTransactions.createdAt, w.prevStart),
+            inWindow(creditTransactions.createdAt, w.prevStart, w.end),
             inArray(creditTransactions.type, ['usage', 'usage_refund'])
           )
         ),
@@ -200,19 +212,13 @@ export const getOverviewKpis = async (
         .groupBy(subscriptions.planId, subscriptions.status),
       db
         .select({
-          added: countWhere(sql`${subscriptions.createdAt} >= ${ts(w.start)}`),
+          added: countWhere(addedInCurrent),
           churned: countWhere(
-            sql`${subscriptions.status} IN ('canceled', 'expired') AND COALESCE(${subscriptions.endedAt}, ${subscriptions.canceledAt}) >= ${ts(w.start)}`
+            sql`${subscriptions.status} IN ('canceled', 'expired') AND ${churnInCurrent}`
           ),
         })
         .from(subscriptions)
-        .where(
-          or(
-            gte(subscriptions.createdAt, w.start),
-            gte(subscriptions.endedAt, w.start),
-            gte(subscriptions.canceledAt, w.start)
-          )
-        ),
+        .where(or(addedInCurrent, churnInCurrent)),
     ])
 
     // MRR: convert each plan's configured price to a monthly rate. Retired slugs
@@ -298,12 +304,14 @@ export const getOverviewTrend = async (
           orders: count(),
         })
         .from(orders)
-        .where(and(inArray(orders.status, SETTLED_STATUSES), gte(orders.createdAt, w.start)))
+        .where(and(inArray(orders.status, SETTLED_STATUSES), inWindow(orders.createdAt, w.start, w.end)))
         .groupBy(orderDay),
       db
         .select({ day: userDay, signups: count() })
         .from(user)
-        .where(and(eq(user.isAnonymous, false), gte(user.createdAt, w.start)))
+        .where(
+          and(eq(user.isAnonymous, false), inWindow(user.createdAt, w.start, w.end))
+        )
         .groupBy(userDay),
       db
         .select({
@@ -313,7 +321,7 @@ export const getOverviewTrend = async (
         .from(creditTransactions)
         .where(
           and(
-            gte(creditTransactions.createdAt, w.start),
+            inWindow(creditTransactions.createdAt, w.start, w.end),
             inArray(creditTransactions.type, ['usage', 'usage_refund'])
           )
         )
@@ -382,7 +390,7 @@ export const getOverviewBreakdowns = async (
     const w = resolveWindow(range)
     const settledInWindow = and(
       inArray(orders.status, SETTLED_STATUSES),
-      gte(orders.createdAt, w.start),
+      inWindow(orders.createdAt, w.start, w.end),
       inReportingCurrency
     )
     const revenue = sql`COALESCE(SUM(${netAmount}), 0)`.mapWith(Number)
@@ -406,7 +414,9 @@ export const getOverviewBreakdowns = async (
         .select({ key: source, value: signups })
         .from(user)
         .leftJoin(userSource, eq(userSource.userId, user.id))
-        .where(and(eq(user.isAnonymous, false), gte(user.createdAt, w.start)))
+        .where(
+          and(eq(user.isAnonymous, false), inWindow(user.createdAt, w.start, w.end))
+        )
         .groupBy(source)
         .orderBy(desc(signups)),
     ])
@@ -448,17 +458,18 @@ export const getOverviewAttention = async (
   if (denied) return denied
   try {
     const w = resolveWindow(range)
+    const inCurrent = inWindow(orders.createdAt, w.start, w.end)
     const [[orderRow], [subRow], [feedbackRow]] = await Promise.all([
       db
         .select({
           pending: countWhere(sql`${orders.status} = 'pending'`),
-          failed: countWhere(sql`${orders.status} = 'failed' AND ${orders.createdAt} >= ${ts(w.start)}`),
+          failed: countWhere(sql`${orders.status} = 'failed' AND ${inCurrent}`),
           foreign: countWhere(
-            sql`${orders.status} IN ('completed', 'partially_refunded', 'refunded') AND ${orders.createdAt} >= ${ts(w.start)} AND NOT (${inReportingCurrency})`
+            sql`${orders.status} IN ('completed', 'partially_refunded', 'refunded') AND ${inCurrent} AND NOT (${inReportingCurrency})`
           ),
         })
         .from(orders)
-        .where(or(eq(orders.status, 'pending'), gte(orders.createdAt, w.start))),
+        .where(or(eq(orders.status, 'pending'), inCurrent)),
       db
         .select({
           pastDue: countWhere(sql`${subscriptions.status} IN ('past_due', 'unpaid')`),

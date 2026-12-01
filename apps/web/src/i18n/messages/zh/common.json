@@ -7,6 +7,20 @@
   "Login": {
     "title": "欢迎回来",
     "description": "你可以通过以下方式登录",
+    "Recovery": {
+      "accountMenu": "{name} 的账户菜单",
+      "checkingSession": "正在检查登录状态",
+      "redirecting": "正在打开账户",
+      "sessionCheckFailedTitle": "无法检查登录状态",
+      "sessionCheckFailedDescription": "暂时无法确认当前登录状态。请检查网络后重新检查或重试。",
+      "sessionExpiredTitle": "登录会话已失效",
+      "sessionExpiredDescription": "请重新登录后继续使用此账户。",
+      "signOutFailed": "暂时无法确认退出结果",
+      "retryDescription": "暂时无法确认退出结果。请重新检查或重试；只有服务端确认成功后才会刷新页面。",
+      "retry": "重试",
+      "recheck": "重新检查",
+      "signInAgain": "重新登录"
+    },
     "Toast": {
       "rateLimitTitle": "请求过于频繁",
       "rateLimitDescription": "请稍等片刻后重试。",
@@ -32,6 +46,10 @@
       "Github": {
         "errorTitle": "错误",
         "errorDescription": "使用 GitHub 登录失败，请重试。"
+      },
+      "Captcha": {
+        "errorTitle": "验证失败",
+        "errorDescription": "请重新完成验证；若持续失败，请刷新页面。"
       }
     },
     "signInMethods": {
@@ -45,7 +63,9 @@
       "verifyOTP": "验证",
       "resendOTP": "没收到验证码？重新发送",
       "backToEmail": "返回",
-      "otpSentTo": "验证码已发送至"
+      "otpSentTo": "验证码已发送至",
+      "emailLabel": "邮箱地址",
+      "lastUsed": "最近使用"
     },
     "Button": {
       "signIn": "登录",
@@ -346,6 +366,9 @@
     "switchTo": "切换到"
   },
   "Header": {
+    "openMenu": "打开导航菜单",
+    "language": "语言",
+    "theme": "主题",
     "links": [
       {
         "name": "Nano Banana",
@@ -380,6 +403,7 @@
     "Newsletter": {
       "title": "订阅我们的邮件",
       "description": "获取最新的更新和教程",
+      "emailLabel": "订阅邮箱地址",
       "subscribe": {
         "invalidEmail": "请输入有效的邮箱地址",
         "defaultErrorMessage": "订阅失败，请稍后再试",

@@ -7,9 +7,8 @@ import {
   encodeCursor,
   toPublicTaskListItem,
 } from "@/lib/nano/dto";
-import { nanoAuthRequiredResponse, nanoErrorResponse } from "@/lib/nano/errors";
-import { resolveNanoPrincipal } from "@/lib/nano/identity";
-import { nanoSubjectKey } from "@sunpcm/niu-feature-nano";
+import { NANO_PRIVATE_READ_HEADERS, nanoAuthRequiredResponse, nanoErrorResponse } from "@/lib/nano/errors";
+import { nanoReadScope, resolveNanoPrincipal } from "@/lib/nano/identity";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
@@ -38,12 +37,12 @@ export async function GET(request: NextRequest) {
     if (cursorRaw && !cursor) {
       return NextResponse.json(
         { success: false, error: "Invalid nextCursor", code: "INVALID_INPUT" },
-        { status: 400 },
+        { status: 400, headers: NANO_PRIVATE_READ_HEADERS },
       );
     }
 
-    const page = await runtime.coordinator.listBySubject(
-      nanoSubjectKey(principal.subject),
+    const page = await runtime.coordinator.listReadable(
+      nanoReadScope(principal),
       { cursor, limit: pageSize },
     );
 
@@ -53,7 +52,7 @@ export async function GET(request: NextRequest) {
         tasks: page.tasks.map(toPublicTaskListItem),
         nextCursor: page.nextCursor ? encodeCursor(page.nextCursor) : null,
       },
-    });
+    }, { headers: NANO_PRIVATE_READ_HEADERS });
   } catch (error) {
     return nanoErrorResponse(error);
   }

@@ -36,11 +36,13 @@ import {
 import { PRICING_PATH } from "@/config/public-paths";
 import { Link as I18nLink, useRouter } from "@/i18n/routing";
 import { authClient } from "@/lib/auth/auth-client";
+import { classifyAuthUiFailure, type AuthUiFailure } from "@/lib/auth/ui-recovery";
 import { user as userSchema } from "@/lib/db/schema";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ChevronsUpDown, Coins, LogOutIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import useSWR from "swr";
 
 type User = typeof userSchema.$inferSelect;
@@ -51,13 +53,25 @@ type User = typeof userSchema.$inferSelect;
  */
 const LOW_BALANCE_THRESHOLD = 50;
 
-export function SidebarUserCard({ user }: { user: User }) {
+export function SidebarUserCard({
+  user,
+  sessionUnavailable = false,
+  onRecheckSession,
+  onSignOutUnknown,
+}: {
+  user: User;
+  sessionUnavailable?: boolean;
+  onRecheckSession?: () => void;
+  onSignOutUnknown?: () => void;
+}) {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("Billing");
   const tLogin = useTranslations("Login");
   const { state, isMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailure, setSignOutFailure] = useState<AuthUiFailure | null>(null);
 
   const { data: credits, isLoading } = useSWR("my-credits", async () => {
     const result = await getMyCredits();
@@ -70,14 +84,34 @@ export function SidebarUserCard({ user }: { user: User }) {
 
   const fallbackLetter = user.email?.[0]?.toUpperCase() || "U";
 
+  const recordSignOutFailure = (error: unknown) => {
+    const failure = classifyAuthUiFailure(error);
+    setSignOutFailure(failure);
+    if (failure.kind !== "session_expired") {
+      onSignOutUnknown?.();
+    }
+  };
+
   const signOut = async () => {
-    await authClient.signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          router.refresh();
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutFailure(null);
+    try {
+      const { error } = await authClient.signOut({
+        fetchOptions: {
+          onSuccess: () => {
+            router.refresh();
+          },
         },
-      },
-    });
+      });
+      if (error) {
+        recordSignOutFailure(error);
+      }
+    } catch (error) {
+      recordSignOutFailure(error);
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   const dropdownContent = (
@@ -99,14 +133,85 @@ export function SidebarUserCard({ user }: { user: User }) {
           </div>
         </div>
       </DropdownMenuLabel>
+      {sessionUnavailable && !signOutFailure && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-muted/50 mx-1 mb-1 rounded-md px-2 py-2 text-xs"
+        >
+          <p className="font-medium">{tLogin("Recovery.sessionCheckFailedTitle")}</p>
+          <p className="text-muted-foreground mt-1">
+            {tLogin("Recovery.sessionCheckFailedDescription")}
+          </p>
+          <DropdownMenuItem
+            onSelect={(event) => {
+              event.preventDefault();
+              onRecheckSession?.();
+            }}
+            className="mt-1 cursor-pointer px-0"
+          >
+            {tLogin("Recovery.recheck")}
+          </DropdownMenuItem>
+        </div>
+      )}
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        onClick={() => signOut()}
+        onSelect={(event) => {
+          event.preventDefault();
+          void signOut();
+        }}
+        disabled={signingOut}
         className="cursor-pointer text-red-600 dark:text-red-400"
       >
         <LogOutIcon className="mr-2 h-4 w-4" />
         {tLogin("Button.signOut")}
       </DropdownMenuItem>
+      {signOutFailure && (
+        <div role="alert" aria-live="assertive" className="px-2 py-2 text-sm">
+          <p className="font-medium">
+            {signOutFailure.kind === "session_expired"
+              ? tLogin("Recovery.sessionExpiredTitle")
+              : tLogin("Recovery.signOutFailed")}
+          </p>
+          <p className="text-muted-foreground mt-1 text-xs">
+            {signOutFailure.kind === "session_expired"
+              ? tLogin("Recovery.sessionExpiredDescription")
+              : tLogin("Recovery.retryDescription")}
+          </p>
+          {signOutFailure.kind === "session_expired" ? (
+            <DropdownMenuItem
+              onSelect={(event) => {
+                event.preventDefault();
+                router.push("/login");
+              }}
+              className="mt-1 cursor-pointer px-0"
+            >
+              {tLogin("Recovery.signInAgain")}
+            </DropdownMenuItem>
+          ) : (
+            <>
+              <DropdownMenuItem
+                onSelect={(event) => {
+                  event.preventDefault();
+                  void signOut();
+                }}
+                className="mt-1 cursor-pointer px-0"
+              >
+                {tLogin("Recovery.retry")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={(event) => {
+                  event.preventDefault();
+                  onRecheckSession?.();
+                }}
+                className="cursor-pointer px-0"
+              >
+                {tLogin("Recovery.recheck")}
+              </DropdownMenuItem>
+            </>
+          )}
+        </div>
+      )}
     </DropdownMenuContent>
   );
 
@@ -141,6 +246,9 @@ export function SidebarUserCard({ user }: { user: User }) {
               <SidebarMenuButton
                 size="lg"
                 className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                aria-label={tLogin("Recovery.accountMenu", {
+                  name: user.name || user.email,
+                })}
               >
                 {avatar}
                 <div className="grid flex-1 text-left text-sm leading-tight">
@@ -253,6 +361,9 @@ export function SidebarUserCard({ user }: { user: User }) {
             <button
               type="button"
               className="hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors"
+              aria-label={tLogin("Recovery.accountMenu", {
+                name: user.name || user.email,
+              })}
             >
               {avatar}
               <div className="grid flex-1 text-left text-sm leading-tight">

@@ -19,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["developer tools", "productivity", "utilities"],
     icons: [
       {
-        src: "/logo.png",
+        src: "/logo-maskable.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",

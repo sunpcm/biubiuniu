@@ -1,0 +1,344 @@
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+index 7c41db1..4ad61ba 100644
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -1,4 +1,3 @@
+-import { __export, __reExport } from "./_virtual/rolldown_runtime.mjs";
+ import { Awaitable, DeepPartial, Expand, HasRequiredKeys, LiteralNumber, LiteralString, LiteralUnion, OmitId, PreserveJSDoc, Prettify, PrettifyDeep, Primitive, RequiredKeysOf, StripEmptyObjects, UnionToIntersection, WithoutEmpty } from "./types/helper.mjs";
+ import { AtomListener, BetterAuthClientOptions, BetterAuthClientPlugin, ClientAtomListener, ClientOptions, ClientStore, InferActions, InferAdditionalFromClient, InferClientAPI, InferErrorCodes, InferPluginsFromClient, InferSessionFromClient, InferUserFromClient, IsSignal, SessionQueryParams, Store } from "./client/types.mjs";
+ import { Adapter, AdapterInstance, AdapterSchemaCreation, DBAdapter, DBAdapterInstance, DBAdapterSchemaCreation, DBTransactionAdapter, TransactionAdapter, Where } from "./types/adapter.mjs";
+@@ -23,10 +22,7 @@ export * from "@better-auth/core/env";
+ export * from "@better-auth/core/error";
+ export * from "@better-auth/core/oauth2";
+ export * from "@better-auth/core/utils";
+-export * from "zod";
+ export * from "better-call";
+-export * from "zod/v4/core";
+-export * from "zod/v4";
+ 
+ //#region src/index.d.ts
+ declare namespace index_d_exports {
+@@ -39,9 +35,6 @@ import * as import___better_auth_core_error from "@better-auth/core/error";
+ import * as import___better_auth_core_oauth2 from "@better-auth/core/oauth2";
+ import * as import___better_auth_core_utils from "@better-auth/core/utils";
+ import * as import_better_call from "better-call";
+-import * as import_zod from "zod";
+-import * as import_zod_v4 from "zod/v4";
+-import * as import_zod_v4_core from "zod/v4/core";
+ //#endregion
+ export { APIError, Account, Adapter, AdapterInstance, AdapterSchemaCreation, AdditionalSessionFieldsInput, AdditionalSessionFieldsOutput, AdditionalUserFieldsInput, AdditionalUserFieldsOutput, AtomListener, Auth, Awaitable, BetterAuthAdvancedOptions, BetterAuthClientOptions, BetterAuthClientPlugin, BetterAuthCookies, BetterAuthOptions, BetterAuthPlugin, BetterAuthRateLimitOptions, ClientAtomListener, ClientOptions, ClientStore, DBAdapter, DBAdapterInstance, DBAdapterSchemaCreation, DBTransactionAdapter, DeepPartial, Expand, FilterActions, FilteredAPI, HIDE_METADATA, HasRequiredKeys, InferAPI, InferActions, InferAdditionalFromClient, InferClientAPI, InferErrorCodes, InferOptionSchema, InferPluginErrorCodes, InferPluginTypes, InferPluginsFromClient, InferSession, InferSessionAPI, InferSessionFromClient, InferUser, InferUserFromClient, IsSignal, type JSONWebKeySet, type JWTPayload, LiteralNumber, LiteralString, LiteralUnion, OmitId, PreserveJSDoc, Prettify, PrettifyDeep, Primitive, RateLimit, RequiredKeysOf, Session, SessionQueryParams, type StandardSchemaV1, Store, StripEmptyObjects, type TelemetryEvent, TransactionAdapter, UnionToIntersection, User, Verification, Where, WithoutEmpty, betterAuth, createTelemetry, generateId, generateState, getCurrentAdapter, getTelemetryAuthConfig, index_d_exports, parseState };
+-//# sourceMappingURL=index.d.mts.map
+\ No newline at end of file
++//# sourceMappingURL=index.d.mts.map
+diff --git a/dist/plugins/admin/admin.d.mts b/dist/plugins/admin/admin.d.mts
+index accdf11..4c1af71 100644
+--- a/dist/plugins/admin/admin.d.mts
++++ b/dist/plugins/admin/admin.d.mts
+@@ -7,6 +7,11 @@ import * as zod1906 from "zod";
+ import * as better_call638 from "better-call";
+ import * as zod_v4_core260 from "zod/v4/core";
+ 
++type AdminPermissionStatements<AC> = AC extends AccessControl<infer S extends Statements> ? S : {
++              readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
++              readonly session: readonly ["list", "revoke", "delete"];
++            };
++
+ //#region src/plugins/admin/admin.d.ts
+ declare const admin: <O extends AdminOptions>(options?: O | undefined) => {
+   id: "admin";
+@@ -723,28 +728,10 @@ declare const admin: <O extends AdminOptions>(options?: O | undefined) => {
+         };
+         $Infer: {
+           body: ({
+-            permission: { [key in keyof (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-              readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-              readonly session: readonly ["list", "revoke", "delete"];
+-            })]?: ((O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-              readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-              readonly session: readonly ["list", "revoke", "delete"];
+-            })[key] extends readonly unknown[] ? (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-              readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-              readonly session: readonly ["list", "revoke", "delete"];
+-            })[key][number] : never)[] | undefined };
++            permission: { [key in keyof (AdminPermissionStatements<O["ac"]>)]?: ((AdminPermissionStatements<O["ac"]>)[key] extends readonly unknown[] ? (AdminPermissionStatements<O["ac"]>)[key][number] : never)[] | undefined };
+             permissions?: never | undefined;
+           } | {
+-            permissions: { [key in keyof (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-              readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-              readonly session: readonly ["list", "revoke", "delete"];
+-            })]?: ((O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-              readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-              readonly session: readonly ["list", "revoke", "delete"];
+-            })[key] extends readonly unknown[] ? (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-              readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-              readonly session: readonly ["list", "revoke", "delete"];
+-            })[key][number] : never)[] | undefined };
++            permissions: { [key in keyof (AdminPermissionStatements<O["ac"]>)]?: ((AdminPermissionStatements<O["ac"]>)[key] extends readonly unknown[] ? (AdminPermissionStatements<O["ac"]>)[key][number] : never)[] | undefined };
+             permission?: never | undefined;
+           }) & {
+             userId?: string | undefined;
+diff --git a/dist/plugins/admin/client.d.mts b/dist/plugins/admin/client.d.mts
+index 583baa0..5e7b2fb 100644
+--- a/dist/plugins/admin/client.d.mts
++++ b/dist/plugins/admin/client.d.mts
+@@ -3,6 +3,11 @@ import { AdminOptions, InferAdminRolesFromOption, SessionWithImpersonatedBy, Use
+ import { admin } from "./admin.mjs";
+ import "../index.mjs";
+ 
++type AdminPermissionStatements<AC> = AC extends AccessControl<infer S extends Statements> ? S : {
++          readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
++          readonly session: readonly ["list", "revoke", "delete"];
++        };
++
+ //#region src/plugins/admin/client.d.ts
+ interface AdminClientOptions {
+   ac?: AccessControl | undefined;
+@@ -28,28 +33,10 @@ declare const adminClient: <O extends AdminClientOptions>(options?: O | undefine
+         /**
+          * @deprecated Use `permissions` instead
+          */
+-        permission: { [key in keyof (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-          readonly session: readonly ["list", "revoke", "delete"];
+-        })]?: ((O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-          readonly session: readonly ["list", "revoke", "delete"];
+-        })[key] extends readonly unknown[] ? (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-          readonly session: readonly ["list", "revoke", "delete"];
+-        })[key][number] : never)[] | undefined };
++        permission: { [key in keyof (AdminPermissionStatements<O["ac"]>)]?: ((AdminPermissionStatements<O["ac"]>)[key] extends readonly unknown[] ? (AdminPermissionStatements<O["ac"]>)[key][number] : never)[] | undefined };
+         permissions?: never | undefined;
+       } | {
+-        permissions: { [key in keyof (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-          readonly session: readonly ["list", "revoke", "delete"];
+-        })]?: ((O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-          readonly session: readonly ["list", "revoke", "delete"];
+-        })[key] extends readonly unknown[] ? (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly user: readonly ["create", "list", "set-role", "ban", "impersonate", "delete", "set-password", "get", "update"];
+-          readonly session: readonly ["list", "revoke", "delete"];
+-        })[key][number] : never)[] | undefined };
++        permissions: { [key in keyof (AdminPermissionStatements<O["ac"]>)]?: ((AdminPermissionStatements<O["ac"]>)[key] extends readonly unknown[] ? (AdminPermissionStatements<O["ac"]>)[key][number] : never)[] | undefined };
+         permission?: never | undefined;
+       }) & {
+         role: R;
+diff --git a/dist/plugins/jwt/types.d.mts b/dist/plugins/jwt/types.d.mts
+index 0eb791b..0865caa 100644
+--- a/dist/plugins/jwt/types.d.mts
++++ b/dist/plugins/jwt/types.d.mts
+@@ -2,7 +2,7 @@ import { Awaitable } from "../../types/helper.mjs";
+ import { Session, User } from "../../types/models.mjs";
+ import { InferOptionSchema } from "../../types/plugins.mjs";
+ import "../../types/index.mjs";
+-import { index_d_exports } from "../../index.mjs";
++import type { GenericEndpointContext } from "@better-auth/core";
+ import { schema } from "./schema.mjs";
+ import { JWTPayload } from "jose";
+ 
+@@ -145,7 +145,7 @@ interface JwtOptions {
+      * @param ctx - The context of the request
+      * @returns The JWKS
+      */
+-    getJwks?: (ctx: index_d_exports.GenericEndpointContext) => Promise<Jwk[] | null | undefined>;
++    getJwks?: (ctx: GenericEndpointContext) => Promise<Jwk[] | null | undefined>;
+     /**
+      * A custom function to create a new key in the database or
+      * other source
+@@ -155,7 +155,7 @@ interface JwtOptions {
+      * @param data - The key to create
+      * @returns The created key
+      */
+-    createJwk?: (data: Omit<Jwk, "id">, ctx: index_d_exports.GenericEndpointContext) => Promise<Jwk>;
++    createJwk?: (data: Omit<Jwk, "id">, ctx: GenericEndpointContext) => Promise<Jwk>;
+   };
+ }
+ /**
+diff --git a/dist/plugins/organization/client.d.mts b/dist/plugins/organization/client.d.mts
+index d000c58..3112e8c 100644
+--- a/dist/plugins/organization/client.d.mts
++++ b/dist/plugins/organization/client.d.mts
+@@ -16,6 +16,14 @@ import { DBFieldAttribute } from "@better-auth/core/db";
+ import * as nanostores4 from "nanostores";
+ import * as _better_fetch_fetch99 from "@better-fetch/fetch";
+ 
++type OrganizationPermissionStatements<AC> = AC extends AccessControl<infer S extends Statements> ? S : {
++          readonly organization: readonly ["update", "delete"];
++          readonly member: readonly ["create", "update", "delete"];
++          readonly invitation: readonly ["create", "cancel"];
++          readonly team: readonly ["create", "update", "delete"];
++          readonly ac: readonly ["create", "read", "update", "delete"];
++        };
++
+ //#region src/plugins/organization/client.d.ts
+ /**
+  * Using the same `hasPermissionFn` function, but without the need for a `ctx` parameter or the `organizationId` parameter.
+@@ -123,46 +131,10 @@ declare const organizationClient: <CO extends OrganizationClientOptions>(options
+         /**
+          * @deprecated Use `permissions` instead
+          */
+-        permission: { [key in keyof (CO["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })]?: ((CO["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })[key] extends readonly unknown[] ? (CO["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })[key][number] : never)[] | undefined };
++        permission: { [key in keyof (OrganizationPermissionStatements<CO["ac"]>)]?: ((OrganizationPermissionStatements<CO["ac"]>)[key] extends readonly unknown[] ? (OrganizationPermissionStatements<CO["ac"]>)[key][number] : never)[] | undefined };
+         permissions?: never | undefined;
+       } | {
+-        permissions: { [key in keyof (CO["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })]?: ((CO["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })[key] extends readonly unknown[] ? (CO["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })[key][number] : never)[] | undefined };
++        permissions: { [key in keyof (OrganizationPermissionStatements<CO["ac"]>)]?: ((OrganizationPermissionStatements<CO["ac"]>)[key] extends readonly unknown[] ? (OrganizationPermissionStatements<CO["ac"]>)[key][number] : never)[] | undefined };
+         permission?: never | undefined;
+       }) & {
+         role: R;
+diff --git a/dist/plugins/organization/organization.d.mts b/dist/plugins/organization/organization.d.mts
+index 9b36e20..659a999 100644
+--- a/dist/plugins/organization/organization.d.mts
++++ b/dist/plugins/organization/organization.d.mts
+@@ -12,6 +12,14 @@ import * as _better_auth_core_db30 from "@better-auth/core/db";
+ import * as z from "zod";
+ import * as better_call679 from "better-call";
+ 
++type OrganizationPermissionStatements<AC> = AC extends AccessControl<infer S extends Statements> ? S : {
++          readonly organization: readonly ["update", "delete"];
++          readonly member: readonly ["create", "update", "delete"];
++          readonly invitation: readonly ["create", "cancel"];
++          readonly team: readonly ["create", "update", "delete"];
++          readonly ac: readonly ["create", "read", "update", "delete"];
++        };
++
+ //#region src/plugins/organization/organization.d.ts
+ declare function parseRoles(roles: string | string[]): string;
+ type DynamicAccessControlEndpoints<O extends OrganizationOptions> = {
+@@ -107,46 +115,10 @@ declare const createHasPermission: <O extends OrganizationOptions>(options: O) =
+         /**
+          * @deprecated Use `permissions` instead
+          */
+-        permission: { [key in keyof (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })]?: ((O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })[key] extends readonly unknown[] ? (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })[key][number] : never)[] | undefined };
++        permission: { [key in keyof (OrganizationPermissionStatements<O["ac"]>)]?: ((OrganizationPermissionStatements<O["ac"]>)[key] extends readonly unknown[] ? (OrganizationPermissionStatements<O["ac"]>)[key][number] : never)[] | undefined };
+         permissions?: never | undefined;
+       } | {
+-        permissions: { [key in keyof (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })]?: ((O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })[key] extends readonly unknown[] ? (O["ac"] extends AccessControl<infer S extends Statements> ? S : {
+-          readonly organization: readonly ["update", "delete"];
+-          readonly member: readonly ["create", "update", "delete"];
+-          readonly invitation: readonly ["create", "cancel"];
+-          readonly team: readonly ["create", "update", "delete"];
+-          readonly ac: readonly ["create", "read", "update", "delete"];
+-        })[key][number] : never)[] | undefined };
++        permissions: { [key in keyof (OrganizationPermissionStatements<O["ac"]>)]?: ((OrganizationPermissionStatements<O["ac"]>)[key] extends readonly unknown[] ? (OrganizationPermissionStatements<O["ac"]>)[key][number] : never)[] | undefined };
+         permission?: never | undefined;
+       }) & {
+         organizationId?: string | undefined;
+diff --git a/dist/plugins/organization/routes/crud-members.d.mts b/dist/plugins/organization/routes/crud-members.d.mts
+index 35433fc..054ba2e 100644
+--- a/dist/plugins/organization/routes/crud-members.d.mts
++++ b/dist/plugins/organization/routes/crud-members.d.mts
+@@ -11,6 +11,8 @@ import * as _better_auth_core40 from "@better-auth/core";
+ import * as _better_auth_core_db64 from "@better-auth/core/db";
+ import * as z from "zod";
+ import * as better_call816 from "better-call";
++type OrganizationMemberRole<O extends OrganizationOptions> = InferOrganizationRolesFromOption<O> & (InferAdditionalFieldsFromPluginOptions<"member", O, false> extends infer T ? "role" extends keyof T ? T["role"] : unknown : never);
++
+ 
+ //#region src/plugins/organization/routes/crud-members.d.ts
+ declare const addMember: <O extends OrganizationOptions>(option: O) => better_call816.StrictEndpoint<string, {
+@@ -652,36 +654,7 @@ declare const getActiveMemberRole: <O extends OrganizationOptions>(options: O) =
+     };
+   }>))[];
+ }, {
+-  role: (((O["teams"] extends {
+-    enabled: true;
+-  } ? {
+-    id: string;
+-    organizationId: string;
+-    role: InferOrganizationRolesFromOption<O>;
+-    createdAt: Date;
+-    userId: string;
+-    teamId?: string | undefined;
+-    user: {
+-      id: string;
+-      email: string;
+-      name: string;
+-      image?: string | undefined;
+-    };
+-  } : {
+-    id: string;
+-    organizationId: string;
+-    role: InferOrganizationRolesFromOption<O>;
+-    createdAt: Date;
+-    userId: string;
+-    user: {
+-      id: string;
+-      email: string;
+-      name: string;
+-      image?: string | undefined;
+-    };
+-  }) & InferAdditionalFieldsFromPluginOptions<"member", O, false> extends infer T ? { [K in keyof T]: T[K] } : never) & {
+-    user: _better_auth_core_db64.User;
+-  })["role"];
++  role: OrganizationMemberRole<O>;
+ }>;
+ //#endregion
+ export { addMember, getActiveMember, getActiveMemberRole, leaveOrganization, listMembers, removeMember, updateMemberRole };

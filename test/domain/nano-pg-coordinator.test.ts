@@ -9,16 +9,20 @@
 
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { closeDatabase, db } from "@/lib/db";
 import {
   user as userTable,
   nanoActiveJobs,
   nanoTasks,
+  member,
+  organization,
+  creditTransactions,
 } from "@/lib/db/schema";
 import {
   createNanoCoordinator,
   type NanoCoordinator,
+  type NanoReadCursor,
 } from "@sunpcm/niu-persistence-pg/nano";
 import {
   nanoSubjectKey,
@@ -324,6 +328,172 @@ test("listBySubject is bounded and scoped to the balance owner", async () => {
   });
   assert.equal(page3.tasks.length, 1);
   assert.equal(page3.nextCursor, null);
+});
+
+async function createReadTeam(users: { userId: string; role: string }[]) {
+  const [team] = await db.insert(organization).values({
+    name: "Synthetic Nano team",
+    slug: `nano-read-${crypto.randomUUID()}`,
+  }).returning({ id: organization.id });
+  await db.insert(member).values(users.map((entry) => ({ ...entry, organizationId: team.id })));
+  await grantPurchasedCredits({
+    userId: users[0].userId, organizationId: team.id, amount: 20, note: "synthetic seed",
+  });
+  return team.id;
+}
+
+function teamAdmit(actorUserId: string, organizationId: string, requestKey: string) {
+  return {
+    ...admitInput(actorUserId),
+    subject: { userId: null, organizationId },
+    actorUserId,
+    requestKey,
+    contentSummary: requestKey,
+  };
+}
+
+test("team reads use original usage actor, live team roles and active workspace", async () => {
+  await resetSyntheticData();
+  const [owner, admin, alice, bob, outsider] = await Promise.all(
+    ["owner", "admin", "alice", "bob", "outsider"].map(createUser),
+  );
+  // A site admin who is only a team member must still have member visibility.
+  await db.update(userTable).set({ role: "admin" }).where(eq(userTable.id, bob));
+  const org = await createReadTeam([
+    { userId: owner, role: "owner" }, { userId: admin, role: "admin" },
+    { userId: alice, role: "member" }, { userId: bob, role: "member" },
+  ]);
+  const otherOrg = await createReadTeam([{ userId: alice, role: "owner" }]);
+
+  const mine = await coordinator.admit(teamAdmit(alice, org, "alice"));
+  const theirs = await coordinator.admit(teamAdmit(bob, org, "bob"));
+  const remoteTeam = await coordinator.admit(teamAdmit(alice, otherOrg, "other-team"));
+  const otherProduct = await otherCoordinator.admit({
+    ...teamAdmit(alice, org, "other-product"), productId: OTHER_PRODUCT,
+  });
+  await grantPurchasedCredits({ userId: alice, amount: 2, note: "personal seed" });
+  const personal = await coordinator.admit(admitInput(alice, { requestKey: "personal" }));
+
+  const [usage] = await db.select().from(creditTransactions)
+    .where(eq(creditTransactions.id, mine.task.spendTxId!));
+  assert.equal(mine.task.subject.userId, null);
+  assert.equal(usage.userId, alice);
+  assert.equal(usage.organizationId, org);
+  assert.equal(usage.type, "usage");
+
+  const claim = { leaseOwner: "synthetic", leaseToken: "synthetic-read" };
+  await coordinator.markLeased(mine.task.id, claim, new Date(Date.now() + 60_000));
+  await coordinator.markDispatching(mine.task.id, "synthetic-read", claim);
+  const resultRef = JSON.stringify({ images: [], text: "synthetic result" });
+  await coordinator.complete(mine.task.id, { resultRef, resultSummary: "synthetic" }, claim);
+
+  const listIds = async (userId: string, organizationId: string | null) =>
+    (await coordinator.listReadable({ userId, organizationId }, { cursor: null, limit: 20 }))
+      .tasks.map((task) => task.id).sort();
+  const teamIds = [mine.task.id, theirs.task.id].sort();
+  assert.deepEqual(await listIds(alice, org), [mine.task.id]);
+  assert.deepEqual(await listIds(bob, org), [theirs.task.id]);
+  assert.deepEqual(await listIds(admin, org), teamIds);
+  assert.deepEqual(await listIds(owner, org), teamIds);
+  assert.deepEqual(await listIds(outsider, org), []);
+  assert.deepEqual(await listIds(alice, null), [personal.task.id]);
+  assert.deepEqual(await listIds(alice, otherOrg), [remoteTeam.task.id]);
+
+  const aliceScope = { userId: alice, organizationId: org };
+  const adminScope = { userId: admin, organizationId: org };
+  const bobScope = { userId: bob, organizationId: org };
+  const personalScope = { userId: alice, organizationId: null };
+  for (const [scope, taskId, expected] of [
+    [aliceScope, mine.task.id, true],
+    [bobScope, theirs.task.id, true],
+    [bobScope, mine.task.id, false],
+    [adminScope, mine.task.id, true],
+    [{ userId: owner, organizationId: org }, theirs.task.id, true],
+    [personalScope, personal.task.id, true],
+    [personalScope, mine.task.id, false],
+    [aliceScope, personal.task.id, false],
+    [aliceScope, remoteTeam.task.id, false],
+    [adminScope, otherProduct.task.id, false],
+    [{ userId: outsider, organizationId: org }, mine.task.id, false],
+  ] as const) {
+    assert.equal(await coordinator.canRead(taskId, scope), expected);
+    assert.equal(Boolean(await coordinator.getReadable(taskId, scope)), expected);
+  }
+  assert.equal((await coordinator.getReadable(mine.task.id, aliceScope))?.resultRef, resultRef);
+  assert.equal((await coordinator.getReadable(mine.task.id, adminScope))?.inputRef, null);
+
+  // Subject-scoped idempotency/charging stay unchanged, but a different
+  // ordinary member cannot receive the existing task's read projection.
+  const replay = await coordinator.admit(teamAdmit(bob, org, "alice"));
+  assert.equal(replay.created, false);
+  assert.equal(replay.task.id, mine.task.id);
+  assert.equal(await coordinator.canRead(replay.task.id, bobScope), false);
+
+  await db.update(member).set({ role: "member" }).where(and(
+    eq(member.organizationId, org), eq(member.userId, admin),
+  ));
+  assert.deepEqual(await listIds(admin, org), []);
+  assert.equal(await coordinator.getReadable(mine.task.id, adminScope), null);
+  await db.delete(member).where(and(eq(member.organizationId, org), eq(member.userId, alice)));
+  assert.deepEqual(await listIds(alice, org), []);
+  assert.equal(await coordinator.canRead(mine.task.id, aliceScope), false);
+});
+
+test("readable keyset filtering precedes pagination and preserves PG microseconds and ID ties", async () => {
+  await resetSyntheticData();
+  const alice = await createUser("nano-page-actor");
+  const bob = await createUser("nano-page-peer");
+  const owner = await createUser("nano-page-owner");
+  const org = await createReadTeam([
+    { userId: owner, role: "owner" }, { userId: alice, role: "member" }, { userId: bob, role: "member" },
+  ]);
+  const admitted = await Promise.all([
+    coordinator.admit(teamAdmit(alice, org, "first")),
+    coordinator.admit(teamAdmit(alice, org, "tie-a")),
+    coordinator.admit(teamAdmit(alice, org, "tie-b")),
+    coordinator.admit(teamAdmit(bob, org, "hidden")),
+  ]);
+  const [first, tieA, tieB, hidden] = admitted.map(({ task }) => task.id);
+  const setTime = async (taskId: string, stamp: string) => {
+    // Bind the fixture as text so the PG timestamp parser, not JS Date,
+    // interprets the six fractional digits.
+    await db.update(nanoTasks)
+      .set({ createdAt: sql`${stamp}::text::timestamptz` })
+      .where(eq(nanoTasks.id, taskId));
+    const [stored] = await db.select({
+      createdAtExact: sql<string>`to_char(${nanoTasks.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+    }).from(nanoTasks).where(eq(nanoTasks.id, taskId));
+    assert.equal(stored?.createdAtExact, stamp, `fixture_timestamp_precision: ${taskId}`);
+  };
+  await setTime(first, "2026-01-01T00:00:00.123900Z");
+  await setTime(hidden, "2026-01-01T00:00:00.123800Z");
+  await setTime(tieA, "2026-01-01T00:00:00.123100Z");
+  await setTime(tieB, "2026-01-01T00:00:00.123100Z");
+  const expected = [first, ...[tieA, tieB].sort().reverse()];
+  const scope = { userId: alice, organizationId: org };
+
+  const walk = async (legacy: boolean) => {
+    let cursor: NanoReadCursor | null = null;
+    const ids: string[] = [];
+    for (let index = 0; index < expected.length; index++) {
+      const page = await coordinator.listReadable(scope, { cursor, limit: 1 });
+      assert.equal(page.tasks.length, 1);
+      assert.equal(page.tasks[0].createdAt.toISOString(), "2026-01-01T00:00:00.123Z");
+      ids.push(page.tasks[0].id);
+      assert.equal(Boolean(page.nextCursor), index < expected.length - 1);
+      if (page.nextCursor) {
+        const expectedExact = page.tasks[0].id === first
+          ? "2026-01-01T00:00:00.123900Z"
+          : "2026-01-01T00:00:00.123100Z";
+        assert.equal(page.nextCursor.createdAtExact, expectedExact);
+        const { id, createdAt } = page.nextCursor;
+        cursor = legacy ? { id, createdAt } : page.nextCursor;
+      }
+    }
+    assert.deepEqual(ids, expected);
+  };
+  await walk(false);
+  await walk(true);
 });
 
 test("case selection is idempotent and 30-day stats are product-scoped", async () => {

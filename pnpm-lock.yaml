@@ -144,6 +144,23 @@ overrides:
   '@prisma/client': 7.4.2
   prisma: 7.4.2
 
+patchedDependencies:
+  '@better-auth/core@1.4.7':
+    hash: ec0739b0b43a3b53c2316723e1754b7d7e7c4fb18bb148e4f6f53dd0a55f7443
+    path: patches/@better-auth+core@1.4.7.patch
+  '@better-fetch/fetch@1.1.21':
+    hash: 855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983
+    path: patches/@better-fetch+fetch@1.1.21.patch
+  better-auth@1.4.7:
+    hash: 0e498b9ce1c0cb6705065f10b90179dcbb8bb5f1648d8351ed3e0d0f6a1bc4fa
+    path: patches/better-auth@1.4.7.patch
+  drizzle-orm@0.44.7:
+    hash: 181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07
+    path: patches/drizzle-orm@0.44.7.patch
+  next@16.3.3:
+    hash: 0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21
+    path: patches/next@16.3.3.patch
+
 importers:
 
   .:
@@ -181,6 +198,9 @@ importers:
       '@sunpcm/niu-prettier-config':
         specifier: workspace:*
         version: link:packages/configs/prettier-config
+      '@sunpcm/niu-runtime':
+        specifier: workspace:*
+        version: link:packages/runtime
       '@sunpcm/niu-ui':
         specifier: workspace:*
         version: link:packages/ui
@@ -189,7 +209,7 @@ importers:
         version: link:packages/utils
       better-auth:
         specifier: 1.4.7
-        version: 1.4.7(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
+        version: 1.4.7(patch_hash=0e498b9ce1c0cb6705065f10b90179dcbb8bb5f1648d8351ed3e0d0f6a1bc4fa)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
       creem:
         specifier: ^1.6.0
         version: 1.13.0
@@ -198,7 +218,7 @@ importers:
         version: 10.1.0
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
+        version: 0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -207,7 +227,7 @@ importers:
         version: 16.2.7
       next:
         specifier: 'catalog:'
-        version: 16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       plop:
         specifier: ^4.0.1
         version: 4.0.4(@types/node@25.0.9)
@@ -238,6 +258,9 @@ importers:
       turbo:
         specifier: ^2.7.2
         version: 2.7.4
+      yaml:
+        specifier: 2.8.2
+        version: 2.8.2
 
   apps/web:
     dependencies:
@@ -279,7 +302,7 @@ importers:
         version: 3.1000.0
       '@creem_io/nextjs':
         specifier: ^0.4.0
-        version: 0.4.0(next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 0.4.0(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -411,7 +434,7 @@ importers:
         version: 1.2.8(@types/react-dom@19.2.3(@types/react@19.2.8))(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sentry/nextjs':
         specifier: ^10.59.0
-        version: 10.78.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(webpack@5.112.2(esbuild@0.25.12)(postcss@8.5.6))
+        version: 10.78.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(webpack@5.112.2(esbuild@0.25.12)(postcss@8.5.6))
       '@stripe/stripe-js':
         specifier: ^7.0.0
         version: 7.9.0
@@ -537,7 +560,7 @@ importers:
         version: 1.36.3
       '@vercel/analytics':
         specifier: ^1.4.1
-        version: 1.6.1(next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 1.6.1(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       accept-language-parser:
         specifier: ^1.5.0
         version: 1.5.0
@@ -549,7 +572,7 @@ importers:
         version: 1.13.6
       better-auth:
         specifier: 1.4.7
-        version: 1.4.7(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
+        version: 1.4.7(patch_hash=0e498b9ce1c0cb6705065f10b90179dcbb8bb5f1648d8351ed3e0d0f6a1bc4fa)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
       bowser:
         specifier: ^2.13.1
         version: 2.14.1
@@ -582,7 +605,7 @@ importers:
         version: 17.3.1
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
+        version: 0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
       embla-carousel-react:
         specifier: ^8.6.0
         version: 8.6.0(react@19.3.1)
@@ -618,10 +641,10 @@ importers:
         version: 12.34.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next:
         specifier: 'catalog:'
-        version: 16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-intl:
         specifier: 'catalog:'
-        version: 4.8.3(@swc/helpers@0.5.23)(next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
+        version: 4.8.3(@swc/helpers@0.5.23)(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
       next-mdx-remote-client:
         specifier: ^2.1.1
         version: 2.1.9(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(unified@11.0.5)
@@ -807,6 +830,10 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  fixtures/sample-auth-app: {}
+
+  fixtures/sample-plugin-app: {}
+
   packages/auth:
     devDependencies:
       '@niu/tsconfig':
@@ -820,7 +847,7 @@ importers:
         version: 19.2.8
       better-auth:
         specifier: 1.4.7
-        version: 1.4.7(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
+        version: 1.4.7(patch_hash=0e498b9ce1c0cb6705065f10b90179dcbb8bb5f1648d8351ed3e0d0f6a1bc4fa)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -925,7 +952,7 @@ importers:
         version: 25.0.9
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
+        version: 0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -981,10 +1008,10 @@ importers:
         version: 19.2.8
       better-auth:
         specifier: 1.4.7
-        version: 1.4.7(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
+        version: 1.4.7(patch_hash=0e498b9ce1c0cb6705065f10b90179dcbb8bb5f1648d8351ed3e0d0f6a1bc4fa)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
       next:
         specifier: 'catalog:'
-        version: 16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -994,28 +1021,43 @@ importers:
 
   packages/persistence-pg:
     dependencies:
+      '@sunpcm/niu-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      postgres:
+        specifier: ^3.4.7
+        version: 3.4.8
+    devDependencies:
       '@sunpcm/niu-auth':
         specifier: workspace:*
         version: link:../auth
       '@sunpcm/niu-commerce':
         specifier: workspace:*
         version: link:../commerce
-      '@sunpcm/niu-contracts':
+      '@sunpcm/niu-db':
         specifier: workspace:*
-        version: link:../contracts
+        version: link:../db
       '@sunpcm/niu-feature-nano':
         specifier: workspace:*
         version: link:../feature-nano
-      postgres:
-        specifier: ^3.4.7
-        version: 3.4.8
-    devDependencies:
+      '@sunpcm/niu-runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@types/node':
         specifier: 'catalog:'
         version: 25.0.9
+      better-auth:
+        specifier: 1.4.7
+        version: 1.4.7(patch_hash=0e498b9ce1c0cb6705065f10b90179dcbb8bb5f1648d8351ed3e0d0f6a1bc4fa)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
       drizzle-orm:
         specifier: 'catalog:'
-        version: 0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
+        version: 0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/runtime:
+    devDependencies:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -10482,10 +10524,10 @@ snapshots:
       '@babel/helper-string-parser': 7.27.1
       '@babel/helper-validator-identifier': 7.28.5
 
-  '@better-auth/core@1.4.7(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21)(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1)':
+  '@better-auth/core@1.4.7(patch_hash=ec0739b0b43a3b53c2316723e1754b7d7e7c4fb18bb148e4f6f53dd0a55f7443)(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983))(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1)':
     dependencies:
       '@better-auth/utils': 0.3.0
-      '@better-fetch/fetch': 1.1.21
+      '@better-fetch/fetch': 1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983)
       '@standard-schema/spec': 1.1.0
       better-call: 1.1.5(zod@4.3.6)
       jose: 6.1.3
@@ -10493,17 +10535,17 @@ snapshots:
       nanostores: 1.1.1
       zod: 4.3.6
 
-  '@better-auth/telemetry@1.4.7(@better-auth/core@1.4.7(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21)(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1))':
+  '@better-auth/telemetry@1.4.7(@better-auth/core@1.4.7(patch_hash=ec0739b0b43a3b53c2316723e1754b7d7e7c4fb18bb148e4f6f53dd0a55f7443)(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983))(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1))':
     dependencies:
-      '@better-auth/core': 1.4.7(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21)(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1)
+      '@better-auth/core': 1.4.7(patch_hash=ec0739b0b43a3b53c2316723e1754b7d7e7c4fb18bb148e4f6f53dd0a55f7443)(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983))(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1)
       '@better-auth/utils': 0.3.0
-      '@better-fetch/fetch': 1.1.21
+      '@better-fetch/fetch': 1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983)
 
   '@better-auth/utils@0.3.0': {}
 
   '@better-auth/utils@0.3.1': {}
 
-  '@better-fetch/fetch@1.1.21': {}
+  '@better-fetch/fetch@1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983)': {}
 
   '@changesets/apply-release-plan@7.0.14':
     dependencies:
@@ -10673,10 +10715,10 @@ snapshots:
       '@floating-ui/dom': 1.7.5
       solid-js: 1.9.18
 
-  '@creem_io/nextjs@0.4.0(next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@creem_io/nextjs@0.4.0(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       creem: 0.4.0
-      next: 16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
@@ -12717,7 +12759,7 @@ snapshots:
     dependencies:
       '@sentry/core': 10.78.0
 
-  '@sentry/nextjs@10.78.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(webpack@5.112.2(esbuild@0.25.12)(postcss@8.5.6))':
+  '@sentry/nextjs@10.78.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1))(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(webpack@5.112.2(esbuild@0.25.12)(postcss@8.5.6))':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.67.5)
@@ -12731,7 +12773,7 @@ snapshots:
       '@sentry/server-utils': 10.78.0
       '@sentry/vercel-edge': 10.78.0
       '@sentry/webpack-plugin': 5.4.1(rollup@4.67.5)(webpack@5.112.2(esbuild@0.25.12)(postcss@8.5.6))
-      next: 16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       rollup: 4.67.5
       stacktrace-parser: 0.1.11
     transitivePeerDependencies:
@@ -14008,9 +14050,9 @@ snapshots:
     dependencies:
       uncrypto: 0.1.3
 
-  '@vercel/analytics@1.6.1(next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@vercel/analytics@1.6.1(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     optionalDependencies:
-      next: 16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
   '@vercel/oidc@3.1.0': {}
@@ -14311,12 +14353,12 @@ snapshots:
 
   baseline-browser-mapping@2.11.35: {}
 
-  better-auth@1.4.7(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18):
-    dependencies:
-      '@better-auth/core': 1.4.7(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21)(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1)
-      '@better-auth/telemetry': 1.4.7(@better-auth/core@1.4.7(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21)(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1))
+  ? better-auth@1.4.7(patch_hash=0e498b9ce1c0cb6705065f10b90179dcbb8bb5f1648d8351ed3e0d0f6a1bc4fa)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(drizzle-kit@0.31.9)(drizzle-orm@0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)))(mysql2@3.15.3)(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.19.0)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
+  : dependencies:
+      '@better-auth/core': 1.4.7(patch_hash=ec0739b0b43a3b53c2316723e1754b7d7e7c4fb18bb148e4f6f53dd0a55f7443)(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983))(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1)
+      '@better-auth/telemetry': 1.4.7(@better-auth/core@1.4.7(patch_hash=ec0739b0b43a3b53c2316723e1754b7d7e7c4fb18bb148e4f6f53dd0a55f7443)(@better-auth/utils@0.3.0)(@better-fetch/fetch@1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983))(better-call@1.1.5(zod@4.3.6))(jose@6.1.3)(kysely@0.28.11)(nanostores@1.1.1))
       '@better-auth/utils': 0.3.0
-      '@better-fetch/fetch': 1.1.21
+      '@better-fetch/fetch': 1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983)
       '@noble/ciphers': 2.1.1
       '@noble/hashes': 2.0.1
       better-call: 1.1.5(zod@4.3.6)
@@ -14328,9 +14370,9 @@ snapshots:
     optionalDependencies:
       '@prisma/client': 7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3)
       drizzle-kit: 0.31.9
-      drizzle-orm: 0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
+      drizzle-orm: 0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))
       mysql2: 3.15.3
-      next: 16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       pg: 8.19.0
       prisma: 7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
       react: 19.3.1
@@ -14340,7 +14382,7 @@ snapshots:
   better-call@1.1.5(zod@4.3.6):
     dependencies:
       '@better-auth/utils': 0.3.1
-      '@better-fetch/fetch': 1.1.21
+      '@better-fetch/fetch': 1.1.21(patch_hash=855d102eab469ef40504e18cf66d41cd67bbea786f551ceefa33b5ba2a84b983)
       rou3: 0.7.12
       set-cookie-parser: 2.7.3
     optionalDependencies:
@@ -14800,7 +14842,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  drizzle-orm@0.44.7(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)):
+  drizzle-orm@0.44.7(patch_hash=181b2bd33c5eec916bb8e4537aa8d67c636b8ddf4bcb8541d41e0a596a481b07)(@electric-sql/pglite@0.3.15)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.1)(@prisma/client@7.4.2(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(typescript@5.9.3))(@types/pg@8.18.0)(@upstash/redis@1.36.3)(kysely@0.28.11)(mysql2@3.15.3)(pg@8.19.0)(postgres@3.4.8)(prisma@7.4.2(@types/react@19.2.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3)):
     optionalDependencies:
       '@electric-sql/pglite': 0.3.15
       '@neondatabase/serverless': 1.0.2
@@ -17213,14 +17255,14 @@ snapshots:
 
   next-intl-swc-plugin-extractor@4.8.3: {}
 
-  next-intl@4.8.3(@swc/helpers@0.5.23)(next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@5.9.3):
+  next-intl@4.8.3(@swc/helpers@0.5.23)(next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@5.9.3):
     dependencies:
       '@formatjs/intl-localematcher': 0.8.1
       '@parcel/watcher': 2.5.6
       '@swc/core': 1.15.18(@swc/helpers@0.5.23)
       icu-minify: 4.8.3
       negotiator: 1.0.0
-      next: 16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-intl-swc-plugin-extractor: 4.8.3
       po-parser: 2.1.1
       react: 19.3.1
@@ -17251,7 +17293,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  next@16.3.3(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@16.3.3(patch_hash=0062a6cfab0213ef6994a2fb1a3ff6ba9b0f140061d68bc76cab66dc90e85a21)(@babel/core@7.28.6)(@opentelemetry/api@1.9.1)(@types/node@25.0.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@next/env': 16.3.3
       '@swc/helpers': 0.5.23

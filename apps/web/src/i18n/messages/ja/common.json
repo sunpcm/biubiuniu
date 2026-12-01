@@ -7,6 +7,20 @@
   "Login": {
     "title": "おかえりなさい",
     "description": "以下の方法でログインしていただけます",
+    "Recovery": {
+      "accountMenu": "{name} のアカウントメニュー",
+      "checkingSession": "ログイン状態を確認しています",
+      "redirecting": "アカウントを開いています",
+      "sessionCheckFailedTitle": "ログイン状態を確認できません",
+      "sessionCheckFailedDescription": "現在のログイン状態を確認できません。接続を確認し、再確認または再試行してください。",
+      "sessionExpiredTitle": "セッションの有効期限が切れました",
+      "sessionExpiredDescription": "このアカウントを引き続き使用するには、もう一度ログインしてください。",
+      "signOutFailed": "ログアウトできたか確認できません",
+      "retryDescription": "ログアウト結果を確認できません。再確認または再試行してください。サーバーが成功を確認した場合だけページを更新します。",
+      "retry": "再試行",
+      "recheck": "再確認",
+      "signInAgain": "もう一度ログイン"
+    },
     "Toast": {
       "rateLimitTitle": "リクエストが多すぎます",
       "rateLimitDescription": "しばらくしてから再度お試しください。",
@@ -32,6 +46,10 @@
       "Github": {
         "errorTitle": "エラーが発生しました",
         "errorDescription": "GitHubアカウントでのログインに失敗しました。お手数ですが、再度お試しください。"
+      },
+      "Captcha": {
+        "errorTitle": "確認に失敗しました",
+        "errorDescription": "もう一度確認してください。繰り返し失敗する場合はページを更新してください。"
       }
     },
     "signInMethods": {
@@ -45,7 +63,9 @@
       "verifyOTP": "認証する",
       "resendOTP": "コードが届かない場合は再送信",
       "backToEmail": "戻る",
-      "otpSentTo": "認証コードを送信しました："
+      "otpSentTo": "認証コードを送信しました：",
+      "emailLabel": "メールアドレス",
+      "lastUsed": "前回使用"
     },
     "Button": {
       "signIn": "ログイン",
@@ -346,6 +366,9 @@
     "switchTo": "に切り替える"
   },
   "Header": {
+    "openMenu": "ナビゲーションメニューを開く",
+    "language": "言語",
+    "theme": "テーマ",
     "links": [
       {
         "name": "Nano Banana",
@@ -380,6 +403,7 @@
     "Newsletter": {
       "title": "ニュースレターのご案内",
       "description": "最新情報を定期的にお届けいたします",
+      "emailLabel": "ニュースレター登録メールアドレス",
       "subscribe": {
         "invalidEmail": "メールアドレスの形式が正しくありません",
         "defaultErrorMessage": "登録処理に失敗しました。恐れ入りますが、時間をおいて再度お試しください",

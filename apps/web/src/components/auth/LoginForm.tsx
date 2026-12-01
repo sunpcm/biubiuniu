@@ -20,6 +20,7 @@ import { GoogleIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { DEFAULT_LOCALE } from "@/i18n/routing";
 import { authClient } from "@/lib/auth/auth-client";
 import { normalizeEmail } from "@/lib/email";
@@ -28,7 +29,7 @@ import { Turnstile } from "@marsidev/react-turnstile";
 import { Github, Link as LinkIcon, Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 interface LoginFormProps {
@@ -38,11 +39,13 @@ interface LoginFormProps {
 }
 
 type LoginMode = "otp" | "magic-link";
+type FormNotice = {
+  title: string;
+  description: string;
+  field?: "email" | "otp";
+};
 
-export default function LoginForm({
-  className = "",
-  callbackURL,
-}: LoginFormProps) {
+export default function LoginForm({ className = "", callbackURL }: LoginFormProps) {
   const t = useTranslations("Login");
   const locale = useLocale();
 
@@ -56,6 +59,12 @@ export default function LoginForm({
   const [captchaToken, setCaptchaToken] = useState<string>("");
   const [showTurnstile, setShowTurnstile] = useState(false);
   const turnstileRef = useRef<any>(null);
+  const emailId = useId();
+  const otpId = useId();
+  const emailErrorId = useId();
+  const otpErrorId = useId();
+  const [formNotice, setFormNotice] = useState<FormNotice | null>(null);
+  const [statusMessage, setStatusMessage] = useState("");
 
   // OTP specific state
   const [otpCode, setOtpCode] = useState("");
@@ -87,6 +96,8 @@ export default function LoginForm({
   const handleEmailLogin = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setIsLoading(true);
+    setFormNotice(null);
+    setStatusMessage("");
 
     try {
       const { error } = await authClient.signIn.magicLink({
@@ -106,21 +117,37 @@ export default function LoginForm({
       if (error) {
         // Handle rate limit error
         if (error.status === 429) {
+          setFormNotice({
+            title: t("Toast.rateLimitTitle"),
+            description: t("Toast.rateLimitDescription"),
+            field: "email",
+          });
           toast.error(t("Toast.rateLimitTitle"), {
             description: t("Toast.rateLimitDescription"),
           });
           return;
         }
+        setFormNotice({
+          title: t("Toast.Email.errorTitle"),
+          description: t("Toast.Email.errorDescription"),
+          field: "email",
+        });
         toast.error(t("Toast.Email.errorTitle"), {
-          description: error.message || t("Toast.Email.errorDescription"),
+          description: t("Toast.Email.errorDescription"),
         });
         return;
       }
 
+      setStatusMessage(t("Toast.Email.successDescription"));
       toast.success(t("Toast.Email.successTitle"), {
         description: t("Toast.Email.successDescription"),
       });
     } catch {
+      setFormNotice({
+        title: t("Toast.Email.errorTitle"),
+        description: t("Toast.Email.errorDescription"),
+        field: "email",
+      });
       toast.error(t("Toast.Email.errorTitle"), {
         description: t("Toast.Email.errorDescription"),
       });
@@ -129,9 +156,10 @@ export default function LoginForm({
     }
   };
 
-  const handleSendOTP = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendOTP = async () => {
     setIsOtpLoading(true);
+    setFormNotice(null);
+    setStatusMessage("");
 
     try {
       const { error } = await authClient.emailOtp.sendVerificationOtp({
@@ -150,22 +178,38 @@ export default function LoginForm({
       if (error) {
         // Handle rate limit error
         if (error.status === 429) {
+          setFormNotice({
+            title: t("Toast.rateLimitTitle"),
+            description: t("Toast.rateLimitDescription"),
+            field: "email",
+          });
           toast.error(t("Toast.rateLimitTitle"), {
             description: t("Toast.rateLimitDescription"),
           });
           return;
         }
+        setFormNotice({
+          title: t("Toast.OTP.errorTitle"),
+          description: t("Toast.OTP.sendErrorDescription"),
+          field: "email",
+        });
         toast.error(t("Toast.OTP.errorTitle"), {
-          description: error.message || t("Toast.OTP.sendErrorDescription"),
+          description: t("Toast.OTP.sendErrorDescription"),
         });
         return;
       }
 
+      setStatusMessage(t("Toast.OTP.sendSuccessDescription"));
       toast.success(t("Toast.OTP.sendSuccessTitle"), {
         description: t("Toast.OTP.sendSuccessDescription"),
       });
       setCountdown(60);
     } catch {
+      setFormNotice({
+        title: t("Toast.OTP.errorTitle"),
+        description: t("Toast.OTP.sendErrorDescription"),
+        field: "email",
+      });
       toast.error(t("Toast.OTP.errorTitle"), {
         description: t("Toast.OTP.sendErrorDescription"),
       });
@@ -179,6 +223,8 @@ export default function LoginForm({
     if (otpCode.length !== 6) return;
 
     setIsOtpLoading(true);
+    setFormNotice(null);
+    setStatusMessage("");
 
     try {
       const { error } = await authClient.signIn.emailOtp({
@@ -197,13 +243,23 @@ export default function LoginForm({
       if (error) {
         // Handle rate limit error
         if (error.status === 429) {
+          setFormNotice({
+            title: t("Toast.rateLimitTitle"),
+            description: t("Toast.rateLimitDescription"),
+            field: "otp",
+          });
           toast.error(t("Toast.rateLimitTitle"), {
             description: t("Toast.rateLimitDescription"),
           });
           return;
         }
+        setFormNotice({
+          title: t("Toast.OTP.errorTitle"),
+          description: t("Toast.OTP.verifyErrorDescription"),
+          field: "otp",
+        });
         toast.error(t("Toast.OTP.errorTitle"), {
-          description: error.message || t("Toast.OTP.verifyErrorDescription"),
+          description: t("Toast.OTP.verifyErrorDescription"),
         });
         return;
       }
@@ -211,9 +267,15 @@ export default function LoginForm({
       toast.success(t("Toast.OTP.verifySuccessTitle"), {
         description: t("Toast.OTP.verifySuccessDescription"),
       });
+      setStatusMessage(t("Toast.OTP.verifySuccessDescription"));
 
       window.location.assign(getCallbackUrl());
     } catch {
+      setFormNotice({
+        title: t("Toast.OTP.errorTitle"),
+        description: t("Toast.OTP.verifyErrorDescription"),
+        field: "otp",
+      });
       toast.error(t("Toast.OTP.errorTitle"), {
         description: t("Toast.OTP.verifyErrorDescription"),
       });
@@ -223,49 +285,68 @@ export default function LoginForm({
   };
 
   const signInSocial = async (provider: string) => {
-    await authClient.signIn.social(
-      {
+    if (isGoogleLoading || isGithubLoading) return;
+    setFormNotice(null);
+    if (provider === "google") {
+      setIsGoogleLoading(true);
+    } else if (provider === "github") {
+      setIsGithubLoading(true);
+    }
+
+    try {
+      const { error } = await authClient.signIn.social({
         provider: provider,
         callbackURL: getCallbackUrl(),
         errorCallbackURL: `/redirect-error`,
-      },
-      {
-        onRequest: () => {
-          if (provider === "google") {
-            setIsGoogleLoading(true);
-          } else if (provider === "github") {
-            setIsGithubLoading(true);
-          }
-        },
-        onResponse: (ctx) => {
-          console.log("onResponse", ctx.response);
-        },
-        onSuccess: (ctx) => {
-          console.log("onSuccess", ctx.data);
-          // setIsGoogleLoading(false);
-          // setIsGithubLoading(false);
-        },
-        onError: (ctx) => {
-          console.error("social login error", ctx.error.message);
-          setIsGoogleLoading(false);
-          setIsGithubLoading(false);
-          toast.error(`${provider} login failed`, {
-            description: ctx.error.message,
-          });
-        },
+      });
+      if (error) {
+        const messages =
+          provider === "google"
+            ? {
+                title: t("Toast.Google.errorTitle"),
+                description: t("Toast.Google.errorDescription"),
+              }
+            : {
+                title: t("Toast.Github.errorTitle"),
+                description: t("Toast.Github.errorDescription"),
+              };
+        setFormNotice(messages);
+        toast.error(messages.title, { description: messages.description });
       }
-    );
+    } catch {
+      const messages =
+        provider === "google"
+          ? {
+              title: t("Toast.Google.errorTitle"),
+              description: t("Toast.Google.errorDescription"),
+            }
+          : {
+              title: t("Toast.Github.errorTitle"),
+              description: t("Toast.Github.errorDescription"),
+            };
+      setFormNotice(messages);
+      toast.error(messages.title, { description: messages.description });
+    } finally {
+      setIsGoogleLoading(false);
+      setIsGithubLoading(false);
+    }
   };
 
   const toggleMode = () => {
     setMode(mode === "otp" ? "magic-link" : "otp");
     setOtpCode("");
+    setFormNotice(null);
+    setStatusMessage("");
   };
 
   return (
     <div className={`grid gap-6 ${className}`}>
+      <p className="sr-only" role="status" aria-live="polite">
+        {statusMessage}
+      </p>
       <div className="grid gap-4">
         <Button
+          type="button"
           variant="outline"
           onClick={() => signInSocial("google")}
           disabled={isGoogleLoading || isGithubLoading}
@@ -280,13 +361,14 @@ export default function LoginForm({
           {lastMethod === "google" && (
             <Badge
               variant="secondary"
-              className="absolute right-2 text-[10px] px-1.5 py-0.5 pointer-events-none"
+              className="pointer-events-none absolute right-2 px-1.5 py-0.5 text-[10px]"
             >
-              Last used
+              {t("signInMethods.lastUsed")}
             </Badge>
           )}
         </Button>
         <Button
+          type="button"
           variant="outline"
           onClick={() => signInSocial("github")}
           disabled={isGoogleLoading || isGithubLoading}
@@ -301,9 +383,9 @@ export default function LoginForm({
           {lastMethod === "github" && (
             <Badge
               variant="secondary"
-              className="absolute right-2 text-[10px] px-1.5 py-0.5 pointer-events-none"
+              className="pointer-events-none absolute right-2 px-1.5 py-0.5 text-[10px]"
             >
-              Last used
+              {t("signInMethods.lastUsed")}
             </Badge>
           )}
         </Button>
@@ -314,39 +396,61 @@ export default function LoginForm({
           <span className="w-full border-t" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">
-            {t("signInMethods.or")}
-          </span>
+          <span className="bg-background text-muted-foreground px-2">{t("signInMethods.or")}</span>
         </div>
       </div>
 
-      <div className="grid gap-2">
-        <div className="grid">
-          <div className="text-sm font-medium">Email</div>
+      <form className="grid gap-2" onSubmit={mode === "otp" ? handleVerifyOTP : handleEmailLogin}>
+        <div className="grid gap-1.5">
+          <Label htmlFor={emailId}>{t("signInMethods.emailLabel")}</Label>
           <Input
+            id={emailId}
+            name="email"
             type="email"
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             placeholder="name@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={isLoading || isOtpLoading}
             onMouseEnter={() => setShowTurnstile(true)}
+            onFocus={() => setShowTurnstile(true)}
+            aria-invalid={formNotice?.field === "email"}
+            aria-describedby={formNotice?.field === "email" ? emailErrorId : undefined}
           />
+          {formNotice?.field === "email" && (
+            <p
+              id={emailErrorId}
+              role="alert"
+              aria-live="assertive"
+              className="text-destructive text-sm"
+            >
+              {formNotice.description}
+            </p>
+          )}
         </div>
 
         {mode === "otp" && (
-          <div className="grid">
-            <div className="text-sm font-medium">
-              {t("signInMethods.otpMethod")}
-            </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor={otpId}>{t("signInMethods.otpMethod")}</Label>
             <div className="flex gap-2">
               <Input
+                id={otpId}
+                name="one-time-code"
                 type="text"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 maxLength={6}
                 placeholder="123456"
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                 disabled={isLoading || isOtpLoading}
                 className="flex-1"
+                aria-invalid={formNotice?.field === "otp"}
+                aria-describedby={formNotice?.field === "otp" ? otpErrorId : undefined}
               />
               <Button
                 type="button"
@@ -357,8 +461,7 @@ export default function LoginForm({
                   !email ||
                   isOtpLoading ||
                   countdown > 0 ||
-                  (!!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY &&
-                    !captchaToken)
+                  (!!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !captchaToken)
                 }
               >
                 {isOtpLoading ? (
@@ -370,6 +473,16 @@ export default function LoginForm({
                 )}
               </Button>
             </div>
+            {formNotice?.field === "otp" && (
+              <p
+                id={otpErrorId}
+                role="alert"
+                aria-live="assertive"
+                className="text-destructive text-sm"
+              >
+                {formNotice.description}
+              </p>
+            )}
           </div>
         )}
 
@@ -378,18 +491,20 @@ export default function LoginForm({
             ref={turnstileRef}
             siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
             onSuccess={(token: string) => {
-              console.log("[Turnstile] Success, token received");
               setCaptchaToken(token);
             }}
-            onError={(error: any) => {
-              console.error("[Turnstile] Error:", error);
+            onError={() => {
               setCaptchaToken("");
-              toast.error("Verification failed", {
-                description: "Please try again or refresh the page",
+              const notice = {
+                title: t("Toast.Captcha.errorTitle"),
+                description: t("Toast.Captcha.errorDescription"),
+              };
+              setFormNotice(notice);
+              toast.error(notice.title, {
+                description: notice.description,
               });
             }}
             onExpire={() => {
-              console.log("[Turnstile] Token expired, resetting...");
               setCaptchaToken("");
               // Auto-reset the widget to get a new token
               turnstileRef.current?.reset?.();
@@ -403,7 +518,7 @@ export default function LoginForm({
         )}
 
         <Button
-          onClick={mode === "otp" ? handleVerifyOTP : handleEmailLogin}
+          type="submit"
           disabled={
             !email ||
             isLoading ||
@@ -411,7 +526,7 @@ export default function LoginForm({
             (mode === "otp" && otpCode.length !== 6) ||
             (!!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !captchaToken)
           }
-          className="w-full bg-primary/90 hover:bg-primary"
+          className="bg-primary/90 hover:bg-primary w-full"
         >
           {isLoading || isOtpLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -427,8 +542,9 @@ export default function LoginForm({
 
         <div className="text-center">
           <Button
+            type="button"
             variant="link"
-            className="text-xs font-normal text-muted-foreground hover:text-primary"
+            className="text-muted-foreground hover:text-primary text-xs font-normal"
             onClick={toggleMode}
           >
             {mode === "otp"
@@ -436,7 +552,13 @@ export default function LoginForm({
               : `Or ${t("signInMethods.otpMethod")}`}
           </Button>
         </div>
-      </div>
+      </form>
+      {formNotice && !formNotice.field && (
+        <div role="alert" aria-live="assertive" className="rounded-md border p-3 text-sm">
+          <p className="font-medium">{formNotice.title}</p>
+          <p className="text-muted-foreground mt-1">{formNotice.description}</p>
+        </div>
+      )}
     </div>
   );
 }

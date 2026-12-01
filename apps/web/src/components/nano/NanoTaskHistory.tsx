@@ -64,7 +64,11 @@ export function NanoTaskHistory({
       const controller = new AbortController();
       requestRef.current = controller;
       if (cursor) setLoadingMore(true);
-      else setLoading(true);
+      else {
+        setLoading(true);
+        setTasks([]);
+        setNextCursor(null);
+      }
       try {
         const page = await api.list({
           pageSize: NANO_LIST_PAGE_SIZE,
@@ -85,7 +89,11 @@ export function NanoTaskHistory({
         );
         setNextCursor(page.nextCursor);
       } catch (error) {
-        if (!controller.signal.aborted) onError(toNanoClientError(error));
+        if (!controller.signal.aborted) {
+          setTasks([]);
+          setNextCursor(null);
+          onError(toNanoClientError(error));
+        }
       } finally {
         if (requestRef.current === controller) requestRef.current = null;
         if (!controller.signal.aborted) {
@@ -107,7 +115,11 @@ export function NanoTaskHistory({
       setLoading(false);
       setLoadingMore(false);
     }
-    if (!canRead) return;
+    if (!canRead) {
+      setTasks([]);
+      setNextCursor(null);
+      return;
+    }
     void load();
     return () => requestRef.current?.abort();
   }, [canRead, load, refreshToken, identityKey]);

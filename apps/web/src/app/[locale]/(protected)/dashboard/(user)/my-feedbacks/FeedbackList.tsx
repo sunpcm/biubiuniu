@@ -2,8 +2,8 @@
  * [INPUT]: Depends on @/actions/feedback/user for getMyFeedback,
  *          @/constants/feedback for FEEDBACK_TYPES/FEEDBACK_STATUSES/FEEDBACK_STATUS_COLORS/FEEDBACK_TYPE_ICONS,
  *          @/components/DynamicIcon for icon rendering,
- *          @/components/feedback/FeedbackProvider for useFeedback dialog,
- *          @tanstack/react-query for useQuery
+ *          @/components/feedback/FeedbackProvider for the dialog and confirmed submissions,
+ *          @tanstack/react-query for the dashboard list cache
  * [OUTPUT]: Exports FeedbackList component
  * [POS]: Main card-list view for user's feedback, renders inside page.tsx,
  *        opens FeedbackDetailSheet on card click
@@ -66,7 +66,7 @@ const PAGE_SIZE = 10;
 
 export function FeedbackList() {
   const t = useTranslations("Feedback");
-  const { openDialog } = useFeedback();
+  const { openDialog, submissionRevision } = useFeedback();
 
   // ----------------------------------------------------------
   // State: filters, pagination, detail sheet
@@ -83,7 +83,7 @@ export function FeedbackList() {
   // ----------------------------------------------------------
 
   const { data, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ["my-feedbacks", pageIndex, filterType, filterStatus],
+    queryKey: ["my-feedbacks", pageIndex, filterType, filterStatus, submissionRevision],
     queryFn: async () => {
       const result: GetMyFeedbackResult = await getMyFeedback({
         pageIndex,

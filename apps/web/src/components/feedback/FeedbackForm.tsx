@@ -6,7 +6,7 @@
  * [OUTPUT]: Exports FeedbackForm component
  * [POS]: Feedback submission form with type select, title, description,
  *        character counters, and draft persistence for unauthenticated users.
- *        Rendered inside FeedbackDialog
+ *        Rendered inside FeedbackDialog; signals confirmed creation through FeedbackProvider.
  * [PROTOCOL]: Update this header on changes, then check CLAUDE.md
  */
 
@@ -41,7 +41,7 @@ import { useFeedback } from "./FeedbackProvider";
 
 export function FeedbackForm() {
   const { data: session } = authClient.useSession();
-  const { isOpen, closeDialog, draft, saveDraft, clearDraft } = useFeedback();
+  const { isOpen, closeDialog, draft, saveDraft, clearDraft, confirmSubmission } = useFeedback();
   const t = useTranslations("Feedback");
 
   const [type, setType] = useState(draft?.type || "");
@@ -91,6 +91,7 @@ export function FeedbackForm() {
       if (result.success) {
         toast.success(t("toast.submitSuccess"));
         clearDraft();
+        confirmSubmission();
         closeDialog();
       } else {
         toast.error(result.error || t("toast.submitError"));

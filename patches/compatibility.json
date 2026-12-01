@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "patches": [
+    {
+      "selector": "@better-auth/core@1.4.7",
+      "path": "patches/@better-auth+core@1.4.7.patch",
+      "reason": "Use the Bun SQLite structural protocol exercised by the packaged runtime so raw PostgreSQL and Kysely dialect inputs remain available without requiring the Bun SDK declaration graph."
+    },
+    {
+      "selector": "@better-fetch/fetch@1.1.21",
+      "path": "patches/@better-fetch+fetch@1.1.21.patch",
+      "reason": "Use the host setTimeout return type so public declarations do not depend on an undeclared Timer alias."
+    },
+    {
+      "selector": "drizzle-orm@0.44.7",
+      "path": "patches/drizzle-orm@0.44.7.patch",
+      "reason": "Keep each Drizzle dialect's exported types exact while narrowing declaration imports, and align PostgreSQL policy, role, relational query, and postgres-js session declarations with the packaged runtime."
+    },
+    {
+      "selector": "better-auth@1.4.7",
+      "path": "patches/better-auth@1.4.7.patch",
+      "reason": "Remove declaration-only duplicate Zod re-exports that are absent from the runtime, narrow internal type imports, and preserve admin and organization permission inference including additional member role narrowing."
+    },
+    {
+      "selector": "next@16.3.3",
+      "path": "patches/next@16.3.3.patch",
+      "reason": "Describe the URLPattern wrapper with the host constructor type, matching its typeof runtime guard."
+    }
+  ]
+}

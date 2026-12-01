@@ -1,5 +1,7 @@
 # @sunpcm/niu-feature-nano
 
+本页只维护接口/使用说明；功能定义、架构与进度分别见 [README 统一导航](../../README.md)，不在这里维护验收结论。
+
 Nano 持久图片任务核心。根入口只依赖 Commerce 公开类型，不读 env、不联网、不连库、不要求
 React/Next/未选 SDK。
 
@@ -29,7 +31,7 @@ lease 和轮询间隔都由产品应用决定。Nano coordinator 的 `productId`
 
 接纳任务时，PG adapter 在同一事务中写入幂等任务、扣减积分、关联 `spendTxId` 并创建待派发
 意图。Provider 只在该事务提交后调用，远程请求期间不持有数据库事务。详细装配与生命周期见
-[`platform-architecture.md`](../../docs/platform-architecture.md)。
+[产品范围 F10](../../docs/product-overview.md#f10)。
 
 ## 收尾与恢复
 
@@ -38,8 +40,9 @@ lease 和轮询间隔都由产品应用决定。Nano coordinator 的 `productId`
 in-flight 任务标成 `unknown`。
 
 `unknown` 表示远端可能已接受请求但本地丢失了确定结果。Google image generation 当前没有
-可供本包使用的查询/幂等合同，因此 `unknown` 不自动退款，也不会盲目重发。确定失败或由
-`queued` 状态成功取消时才触发退款。
+可供本包使用的查询/幂等合同，因此不盲目重发；纯领域包自身不运行超时调度。参考应用对无
+持久化结果且超过 `NANO_UNKNOWN_REFUND_AFTER_MS`（默认 15 分钟）的 unknown，以 CAS 改 failed
+并在同事务退款，不是进入 unknown 就立即退款。确定失败或 queued 取消仍按原事务合同退款。
 
 状态推进使用 lease owner、随机 token 和状态 compare-and-swap，避免旧实例覆盖已经取消、
 成功或由新 owner 接管的任务。该机制只提供状态 fencing；并发上限和单个 sweep 的不重叠保护

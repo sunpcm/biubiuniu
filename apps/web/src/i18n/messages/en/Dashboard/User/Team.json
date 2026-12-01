@@ -1,10 +1,23 @@
 {
   "switcher": {
     "label": "Workspace",
+    "menuLabel": "Workspace list",
+    "triggerLabel": "Workspace: {workspace}",
     "personal": "Personal",
+    "unknownWorkspace": "Unknown workspace",
+    "workspaceUnavailable": "Workspace unavailable",
     "createTeam": "Create a team",
     "manageTeam": "Team settings",
-    "switchFailed": "Failed to switch workspace."
+    "switchFailed": "Could not confirm whether the workspace changed.",
+    "loading": "Checking workspaces…",
+    "sessionExpired": "Your session has expired",
+    "sessionExpiredHint": "Sign in again to switch workspaces.",
+    "forbidden": "Organization access is unavailable",
+    "forbiddenHint": "Your account is still signed in, but this organization list could not be loaded.",
+    "loadFailed": "Could not load workspaces",
+    "retryHint": "The current workspace state could not be confirmed. Recheck or try again.",
+    "recheck": "Recheck",
+    "signInAgain": "Sign in again"
   },
   "invite": {
     "metaTitle": "Team Invitation",
@@ -18,10 +31,25 @@
     "declined": "Invitation declined.",
     "invalid": "This invitation is invalid or has expired.",
     "invalidHint": "Ask your team owner to send a new invitation.",
+    "loadFailed": "Could not load this invitation",
+    "loadFailedHint": "The invitation was not marked as invalid. Check again when the connection is stable.",
+    "sessionExpired": "Your session has expired",
+    "sessionExpiredHint": "Sign in again to check this invitation.",
     "wrongAccount": "This invitation was sent to a different email address. Sign in with the invited email to accept it.",
+    "wrongAccountHint": "This is an account or organization permission mismatch; your global session is not treated as expired.",
     "switchAccount": "Sign in with another account",
+    "switchFailed": "Could not confirm whether this account signed out.",
+    "signInAgain": "Sign in again",
+    "retry": "Check again",
+    "retryHint": "The operation result could not be confirmed and was not retried automatically. Recheck or try again.",
     "backHome": "Back to home",
-    "acceptFailed": "Could not accept the invitation. It may have expired or the team has no seats left."
+    "acceptFailed": "Could not accept the invitation. It may have expired or the team has no seats left.",
+    "declineFailed": "Could not decline the invitation. Please try again.",
+    "declining": "Declining…",
+    "activationFailed": "Invitation accepted, but the team workspace did not open",
+    "activationFailedHint": "The invitation is already accepted. Retry opening the team without accepting it again.",
+    "retryActivation": "Retry opening team",
+    "continueToTeam": "Continue to team"
   },
   "page": {
     "metaTitle": "Team",
@@ -33,11 +61,24 @@
       "createButton": "Create team",
       "creating": "Creating…",
       "createFailed": "Could not create the team. Please try again.",
+      "nameLabel": "Team name",
       "chooseTitle": "Choose a team",
       "chooseDescription": "You are in your personal workspace. Pick a team to manage it.",
       "createAnother": "Create a new team",
       "back": "Back",
-      "switchFailed": "Failed to switch workspace."
+      "switchFailed": "Could not confirm whether the workspace changed.",
+      "loading": "Loading teams…",
+      "loadFailed": "Could not load teams",
+      "loadFailedHint": "The current sign-in and workspace state could not be confirmed. Reload the team list or try again.",
+      "sessionExpired": "Your session has expired",
+      "sessionExpiredHint": "Sign in again to load your teams.",
+      "forbidden": "Organization access is unavailable",
+      "forbiddenHint": "Your account is still signed in, but this organization action was not permitted.",
+      "signInAgain": "Sign in again",
+      "retryHint": "The current workspace state could not be confirmed. Recheck or try again.",
+      "activationFailed": "Team created, but its workspace did not open",
+      "activationFailedHint": "The team already exists. Retry opening it without creating another team.",
+      "retryActivation": "Retry opening team"
     },
     "subscription": {
       "title": "Team plan",
@@ -70,6 +111,11 @@
       "title": "Members & seats",
       "seats": "{used}/{total} seats",
       "you": "(you)",
+      "roleFor": "Role for {name}",
+      "refreshFailed": "Could not refresh members",
+      "refreshFailedHint": "The existing data is still shown. Try refreshing again.",
+      "refreshAfterSuccessTitle": "The action succeeded, but the page could not refresh",
+      "refreshAfterSuccessDescription": "Do not repeat the action. Refresh the member data to see the confirmed result.",
       "role": {
         "owner": "Owner",
         "admin": "Admin",
@@ -83,6 +129,8 @@
       "roleUpdateFailed": "Could not update the role. Please try again.",
       "invite": {
         "emailPlaceholder": "teammate@example.com",
+        "emailLabel": "Invitee email",
+        "roleLabel": "Invitee role",
         "button": "Invite",
         "sent": "Invitation sent.",
         "seatsFull": "No seats left. Upgrade your team plan or remove a member first.",
@@ -95,6 +143,7 @@
         "canceled": "Invitation canceled.",
         "cancelFailed": "Could not cancel the invitation. Please try again.",
         "copyLink": "Copy invite link",
+        "cancelInvitation": "Cancel invitation",
         "copyFailed": "Could not copy the link. Please copy it manually."
       },
       "leave": {
@@ -102,7 +151,9 @@
         "description": "Leave this team? You lose access to the shared credit pool immediately.",
         "confirm": "Leave",
         "failed": "Could not leave the team. Please try again.",
-        "left": "You have left the team."
+        "left": "You have left the team.",
+        "activationFailed": "You left the team, but the personal workspace did not open",
+        "retryActivation": "Retry opening personal workspace"
       }
     },
     "activity": {
@@ -139,6 +190,16 @@
       "range": "{from}-{to} of {total}"
     },
     "loadError": "Failed to load data. Please try again.",
+    "refreshFailed": "Could not refresh the team page",
+    "recovery": {
+      "sessionExpired": "Your session has expired",
+      "sessionExpiredHint": "Sign in again to continue.",
+      "forbidden": "Organization permission denied",
+      "forbiddenHint": "Your account is still signed in. This organization action is not permitted.",
+      "transientHint": "The current data was kept. Try again when the connection is stable.",
+      "rejectedHint": "The request was not accepted. Refresh the current state before trying again.",
+      "signInAgain": "Sign in again"
+    },
     "retry": "Retry",
     "refresh": "Refresh"
   }

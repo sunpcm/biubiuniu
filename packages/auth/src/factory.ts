@@ -11,7 +11,7 @@ import {
   type AdminOptions,
   type LastLoginMethodOptions,
 } from "better-auth/plugins";
-import type { Auth, BetterAuthOptions, BetterAuthPlugin } from "better-auth";
+import type { Auth, BetterAuthOptions, BetterAuthPlugin } from "better-auth/types";
 
 import {
   adminAccessControl,
@@ -39,9 +39,7 @@ type OneTapPlugin = ReturnType<typeof oneTap>;
 type CaptchaPlugin = ReturnType<typeof captcha>;
 type MagicLinkPlugin = ReturnType<typeof magicLink>;
 type EmailOTPPlugin = ReturnType<typeof emailOTP>;
-type LastLoginMethodPlugin = ReturnType<
-  typeof lastLoginMethod<LastLoginMethodOptions>
->;
+type LastLoginMethodPlugin = ReturnType<typeof lastLoginMethod<LastLoginMethodOptions>>;
 type AdminPlugin = ReturnType<typeof admin<AdminOptions>>;
 type AnonymousPlugin = ReturnType<typeof anonymous>;
 type OrganizationPlugin = ReturnType<typeof createOrganizationPlugin>;
@@ -81,18 +79,12 @@ function snapshotSite(site: AuthSiteInfo): AuthSiteInfo {
   return { name: site.name, url: site.url };
 }
 
-function snapshotCapabilities<Caps extends AuthCapabilities>(
-  capabilities: Caps,
-): Caps {
+function snapshotCapabilities<Caps extends AuthCapabilities>(capabilities: Caps): Caps {
   const snapshot: AuthCapabilities = { ...capabilities };
   if (capabilities.social) {
     snapshot.social = {
-      ...(capabilities.social.github
-        ? { github: { ...capabilities.social.github } }
-        : {}),
-      ...(capabilities.social.google
-        ? { google: { ...capabilities.social.google } }
-        : {}),
+      ...(capabilities.social.github ? { github: { ...capabilities.social.github } } : {}),
+      ...(capabilities.social.google ? { google: { ...capabilities.social.google } } : {}),
     };
   }
   if (capabilities.captcha) {
@@ -108,9 +100,7 @@ function assertCapabilities(
 ): void {
   for (const [name, cfg] of Object.entries(capabilities.social ?? {})) {
     if (cfg && (!cfg.clientId || !cfg.clientSecret)) {
-      throw new Error(
-        `Auth capability "social.${name}" requires clientId and clientSecret.`,
-      );
+      throw new Error(`Auth capability "social.${name}" requires clientId and clientSecret.`);
     }
   }
   if (capabilities.oneTap && !capabilities.social?.google?.clientId) {
@@ -120,26 +110,30 @@ function assertCapabilities(
     throw new Error('Auth capability "captcha" requires a secretKey.');
   }
   if (capabilities.magicLink && !mail?.sendMagicLink) {
-    throw new Error(
-      'Auth capability "magicLink" requires mail.sendMagicLink.',
-    );
+    throw new Error('Auth capability "magicLink" requires mail.sendMagicLink.');
   }
   if (capabilities.emailOTP && !mail?.sendVerificationOtp) {
-    throw new Error(
-      'Auth capability "emailOTP" requires mail.sendVerificationOtp.',
-    );
+    throw new Error('Auth capability "emailOTP" requires mail.sendVerificationOtp.');
   }
   if (capabilities.organization && !billing) {
     throw new Error('Auth capability "organization" requires a billing port.');
   }
   if (capabilities.organization && !mail?.sendOrganizationInvitation) {
-    throw new Error(
-      'Auth capability "organization" requires mail.sendOrganizationInvitation.',
-    );
+    throw new Error('Auth capability "organization" requires mail.sendOrganizationInvitation.');
   }
   if (capabilities.billing && !billing) {
     throw new Error('Auth capability "billing" requires a billing port.');
   }
+}
+
+/** Pure preflight shared by hosts and the synchronous factory; allocates no resources. */
+export function assertAuthConfiguration(
+  deps: Pick<CreateAuthDeps, "secret" | "capabilities" | "mail" | "billing">,
+): void {
+  if (!deps.secret || deps.secret.trim().length === 0) {
+    throw new Error('createAuth requires a non-empty "secret".');
+  }
+  assertCapabilities(deps.capabilities, deps.mail, deps.billing);
 }
 
 function buildSocialProviders(
@@ -175,15 +169,11 @@ export function createAuth<
   const clock = deps.clock ?? (() => new Date());
   const logger = deps.logger ?? noopLogger;
 
-  if (!secret || secret.trim().length === 0) {
-    throw new Error('createAuth requires a non-empty "secret".');
-  }
+  assertAuthConfiguration(deps);
 
   const siteSnapshot = snapshotSite(site);
   const capabilitiesSnapshot = snapshotCapabilities(capabilities);
   const baseURL = deps.baseURL ?? siteSnapshot.url;
-
-  assertCapabilities(capabilitiesSnapshot, mail, billing);
 
   const pluginList = [
     ...(capabilitiesSnapshot.oneTap ? [oneTap()] : []),
@@ -223,8 +213,7 @@ export function createAuth<
             ac: adminAccessControl,
             roles: adminAccessRoles,
             adminRoles: ["admin", "superadmin"],
-            impersonationSessionDuration:
-              IMPERSONATION_SESSION_DURATION_SECONDS,
+            impersonationSessionDuration: IMPERSONATION_SESSION_DURATION_SECONDS,
           }),
         ]
       : []),
@@ -300,10 +289,7 @@ export function createAuth<
             }>(key);
             return data || undefined;
           },
-          set: async (
-            key: string,
-            value: { key: string; count: number; lastRequest: number },
-          ) => {
+          set: async (key: string, value: { key: string; count: number; lastRequest: number }) => {
             await redis.set(key, value, { ex: 120 });
           },
         },
@@ -326,9 +312,7 @@ export function createAuth<
       deleteUser: {
         enabled: true,
         beforeDelete: async (deletingUser) => {
-          const ownsOrganization = await policyStore.isOrganizationOwner(
-            deletingUser.id,
-          );
+          const ownsOrganization = await policyStore.isOrganizationOwner(deletingUser.id);
           if (ownsOrganization) {
             throw new APIError("BAD_REQUEST", {
               message:
@@ -336,9 +320,7 @@ export function createAuth<
             });
           }
           if (capabilitiesSnapshot.billing) {
-            const hasLive = await billing!.hasLivePersonalSubscription(
-              deletingUser.id,
-            );
+            const hasLive = await billing!.hasLivePersonalSubscription(deletingUser.id);
             if (hasLive) {
               throw new APIError("BAD_REQUEST", {
                 message:
@@ -375,9 +357,7 @@ export function createAuth<
                 userId: createdUser.id,
                 email: createdUser.email,
                 ip: await requestSignal.getClientIP(),
-                deviceHash: await requestSignal.getCookie(
-                  DEVICE_SIGNAL_COOKIE_NAME,
-                ),
+                deviceHash: await requestSignal.getCookie(DEVICE_SIGNAL_COOKIE_NAME),
               });
             }
 
@@ -395,9 +375,7 @@ export function createAuth<
 
             if (createdUser.email && mail?.sendWelcome) {
               try {
-                const unsubscribeToken = Buffer.from(
-                  createdUser.email,
-                ).toString("base64");
+                const unsubscribeToken = Buffer.from(createdUser.email).toString("base64");
                 const unsubscribeLink = `${siteSnapshot.url}/unsubscribe/newsletter?token=${unsubscribeToken}`;
                 await mail.sendWelcome({
                   email: createdUser.email,

@@ -5,8 +5,10 @@
  * imports the Commerce schema and never touches subscriptions / credit
  * transactions. Drizzle types stay inside this PG adapter.
  */
-import { and, count, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm/sql/expressions/conditions";
+import { count } from "drizzle-orm/sql/functions/aggregate";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { sql } from "drizzle-orm/sql/sql";
 import type { AuthPolicyStore, OrgSeatCap } from "@sunpcm/niu-auth";
 import { invitation, member, user } from "../schema/auth.js";
 

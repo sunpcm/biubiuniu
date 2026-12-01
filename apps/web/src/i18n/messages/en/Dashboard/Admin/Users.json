@@ -95,7 +95,9 @@
       "title": "Lifetime stats",
       "orders": "Orders",
       "netRevenue": "Net revenue",
-      "creditsConsumed": "Credits consumed"
+      "noSettledOrders": "No settled orders",
+      "creditsConsumed": "Credits consumed",
+      "creditsConsumedHint": "Includes credits consumed and later returned."
     },
     "tabs": {
       "credits": "Credit history",

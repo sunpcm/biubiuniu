@@ -11,11 +11,8 @@
 
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type postgres from "postgres";
-import {
-  createDatabase,
-  type CreateDatabaseOptions,
-  type DatabaseClient,
-} from "@sunpcm/niu-db";
+import { type CreateDatabaseOptions, type DatabaseClient } from "@sunpcm/niu-db";
+import { createOwnedPgDatabase } from "@sunpcm/niu-persistence-pg/composition";
 import * as schema from "../lib/db/schema";
 
 type Platform = "vercel" | "netlify" | "lambda" | "server";
@@ -59,10 +56,34 @@ export function buildDatabaseOptions(
       "maxConnections" | "enablePrepare" | "idleTimeout" | "maxLifetime" | "connectTimeout"
     >
   > = {
-    vercel: { maxConnections: 3, enablePrepare: false, idleTimeout: 20, maxLifetime: 1800, connectTimeout: 15 },
-    netlify: { maxConnections: 3, enablePrepare: false, idleTimeout: 20, maxLifetime: 1800, connectTimeout: 15 },
-    lambda: { maxConnections: 3, enablePrepare: false, idleTimeout: 20, maxLifetime: 1800, connectTimeout: 30 },
-    server: { maxConnections: 30, enablePrepare: true, idleTimeout: 300, maxLifetime: 3600, connectTimeout: 30 },
+    vercel: {
+      maxConnections: 3,
+      enablePrepare: false,
+      idleTimeout: 20,
+      maxLifetime: 1800,
+      connectTimeout: 15,
+    },
+    netlify: {
+      maxConnections: 3,
+      enablePrepare: false,
+      idleTimeout: 20,
+      maxLifetime: 1800,
+      connectTimeout: 15,
+    },
+    lambda: {
+      maxConnections: 3,
+      enablePrepare: false,
+      idleTimeout: 20,
+      maxLifetime: 1800,
+      connectTimeout: 30,
+    },
+    server: {
+      maxConnections: 30,
+      enablePrepare: true,
+      idleTimeout: 300,
+      maxLifetime: 3600,
+      connectTimeout: 30,
+    },
   };
 
   const databaseConfig: Record<
@@ -73,7 +94,12 @@ export function buildDatabaseOptions(
     >
   > = {
     supabase: { enableSSL: "require", applicationName: "drizzle-supabase", enablePrepare: false },
-    neon: { enableSSL: "require", applicationName: "drizzle-neon", enablePrepare: false, connectTimeout: 20 },
+    neon: {
+      enableSSL: "require",
+      applicationName: "drizzle-neon",
+      enablePrepare: false,
+      connectTimeout: 20,
+    },
     "aws-rds": { enableSSL: "require", applicationName: "drizzle-aws", idleTimeout: 60 },
     "gcp-sql": { enableSSL: "require", applicationName: "drizzle-gcp" },
     "self-hosted": { enableSSL: false, applicationName: "drizzle-app" },
@@ -103,10 +129,13 @@ function createMissingConfigHandle(): DatabaseClient<typeof schema> {
     get: fail,
     apply: fail,
   }) as unknown as postgres.Sql;
-  const db = new Proxy({}, {
-    get: fail,
-    apply: fail,
-  }) as unknown as PostgresJsDatabase<typeof schema>;
+  const db = new Proxy(
+    {},
+    {
+      get: fail,
+      apply: fail,
+    },
+  ) as unknown as PostgresJsDatabase<typeof schema>;
   return { db, client, close: async () => {} };
 }
 
@@ -118,14 +147,12 @@ function createMissingConfigHandle(): DatabaseClient<typeof schema> {
  * and may connect to an unintended database). Builds and tests that import the
  * schema without a live database keep working; the first real query rejects.
  */
-export function createAppDatabase(
-  connectionString: string,
-): DatabaseClient<typeof schema> {
+export function createAppDatabase(connectionString: string): DatabaseClient<typeof schema> {
   if (!connectionString) {
     return createMissingConfigHandle();
   }
 
-  return createDatabase({
+  return createOwnedPgDatabase({
     connectionString,
     schema,
     ...buildDatabaseOptions(connectionString),

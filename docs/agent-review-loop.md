@@ -1,133 +1,207 @@
-# Agent Review Loop
+# 测试与 Review 操作说明
 
-本文记录当前可执行的检查、各包测试边界和公开仓内尚未覆盖的 runner，并分段保留 N0/N1 历史基线。它不把历史未执行项写成零失败，也不把静态核对写成测试通过；独立 Review、N3 整体验收和外部集成验收均待主控独立验收。
+本页只维护执行入口与隔离约束。功能与架构见 [README 统一导航](../README.md)；
+当前进度、问题单、批准结论和暂停/恢复位置只见 [TODO](../TODO.md)，不复制历史验收数字。
 
-## 固定运行时
+## 运行环境
 
-- Node：当前 `process.execPath`，版本 `v24.15.0`。
-- pnpm：默认从当前 `PATH` 查找并为 `10.26.0`；需要时可用 `ENGINEERING_PNPM_EXECUTABLE` 显式注入。
-- 查找 tar 时默认使用当前 `PATH`；可用 `ENGINEERING_TAR_EXECUTABLE` 显式注入。
-- 安装时设置 `HUSKY=0`。测试默认使用系统临时目录，不依赖某个报告目录预先存在。
+目标 Node `24.15.0`、pnpm `10.26.0`；先实际核对版本。安装设 `HUSKY=0`，使用冻结锁，
+不安装共享 Git hooks。离线安装依赖已有的完整 pnpm 内容 store，缺包就报告缺口，不自动联网补包。
+不使用 `NODE_PATH`、手工 symlink 或临时源码 alias 伪造模块解析。
 
-工程测试的 scratch 和安装参数均可注入：
+## 固定入口
 
-| 变量                            | 作用                                                                               |
-| ------------------------------- | ---------------------------------------------------------------------------------- |
-| `ENGINEERING_TEST_SCRATCH_ROOT` | scratch 的父目录；测试在其下新建唯一子目录。未设置时使用 `os.tmpdir()`。           |
-| `ENGINEERING_KEEP_SCRATCH`      | 为 `1`/`true`/`yes` 时保留本次 scratch；默认只删除带本次 owner marker 的 scratch。 |
-| `ENGINEERING_PNPM_INSTALL_MODE` | `online`、`prefer-offline` 或 `offline`；默认 `online`。                           |
-| `ENGINEERING_PNPM_STORE_DIR`    | 可选的 pnpm store 目录。                                                           |
-| `ENGINEERING_PNPM_EXECUTABLE`   | 可选的 pnpm 可执行文件路径或命令名。                                               |
-| `ENGINEERING_TAR_EXECUTABLE`    | 可选的 tar 可执行文件路径或命令名。                                                |
+| 命令                                          | 实际范围                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------- |
+| `pnpm test:pg:local`                          | 本机临时 PG16、合成身份/独占库、串行 domain/packages、拒绝 skip、owner 清理   |
+| `pnpm build:packages`                         | 构建声明 build 的 `@sunpcm/niu-*` 产物                                        |
+| `pnpm check:boundaries`                       | workspace/公开 exports/JS+d.ts 根闭包/运行依赖方向                            |
+| `pnpm test:domain`                            | `test/domain/*.test.ts`，部分用例要求受控合成 PG 变量                         |
+| `pnpm test:packages`                          | 先 build/边界，再 `test/packages/*.test.mjs`；缺 PG 变量可能 skip，不能计全绿 |
+| `pnpm test:routing`                           | 通过 Next adapter 验证路由合同                                                |
+| `pnpm test:engineering`                       | 私有包/env 边界、真实 tarball 外部消费、Prettier 插件、Turbo hash             |
+| `pnpm exec turbo run typecheck --force`       | 强制实际执行已声明的类型任务及其构建依赖                                      |
+| `pnpm exec turbo run lint --force`            | 强制实际执行已声明的 lint 任务                                                |
+| `pnpm --filter @niu/sample-auth-app verify`   | workspace 外 Auth tarball、profile/gate、HTTP/PG/资源释放                     |
+| `pnpm --filter @niu/sample-plugin-app verify` | 两套 workspace 外插件 tarball、strict 类型、导入/HTTP/生命周期                |
+| `pnpm test:reference-auth:local`              | 参考应用 Auth+组织 P1；默认 12 组 core、真实 Next/UI/action、PG16 与冷构建    |
+| `pnpm --filter @niu/web build`                | 官方 `next build --webpack`；需安全合成配置和冷构建前置                       |
+| `pnpm --filter @niu/web db:migrate`           | 显式产品 canonical CLI；只对当次授权数据库执行                                |
 
-代理环境下默认在线安装可能挂起。先在仓库外用 Node `24.15.0` / pnpm `10.26.0` 预热一个
-仅安装 `prettier@3.8.0`、`prettier-plugin-tailwindcss@0.7.2` 的 pnpm store，再执行：
+Turbo 仅执行实际声明的 scripts。配置包没有 runner 时不能宣称通过；包内没有 test script 时，
+行为用例可由根 runner 收集。fixture 模板的正式编译/验收在自己的 verify 中，不由根 Turbo 代替。
+UI 产物检查不等于所有组件浏览器/可访问性测试，Mail 合同不等于真实邮件发送。
+
+## 参考应用 Auth P1 CLI
+
+`pnpm test:reference-auth:local` 默认执行 12 个 P1 core 组，真实使用当前参考应用 UI、Next
+Server Action、合成 PG16 和数据库断言。必备环境变量：
+
+- `REFERENCE_AUTH_EVIDENCE_DIR`：本轮独占、可写、可清理的脱敏证据目录。
+- `REFERENCE_AUTH_PLAYWRIGHT_MODULE`：现有离线安装中的 Playwright 模块入口。
+- `REFERENCE_AUTH_CHROMIUM_EXECUTABLE`：现有 Playwright 缓存中的 Chromium 可执行文件。
+- `REFERENCE_AUTH_SANDBOX_EXEC`：OS 级 loopback-only sandbox 可执行入口。macOS 的
+  `sandbox-exec` 路径已实测并可省略该变量；其他平台必须显式提供，但仅设置该入口不证明 profile
+  语义兼容，仍需适配等价隔离且当前未验。
+
+`REFERENCE_AUTH_ORIGIN` 可显式注入其他独占端口；未指定时固定为
+`http://127.0.0.1:31337`，不会自动分配端口。该变量只接受 `http`、hostname 精确为 `127.0.0.1`、
+显式 `1024..65535` 端口，且不得含路径、query 或 hash。PG16 只使用本机已有的
+`postgres:16-alpine` 镜像，缺镜像就报告，不 pull；容器创建/删除由 runner 按 owner 标签管理。
+编译器 origin、运行时 origin 和浏览器访问必须一致。
+
+runner 始终执行默认 V8 heap、官方 Webpack 冷构建：现有 `.next` 移到本轮证据自有 scratch，
+新构建完成后才启动 Next；只有 Next 确认停止后才恢复原 `.next`，失败身份保留供重试。
+
+参考应用进程使用 `allow default` 后 deny 外部出站、仅放行 loopback 的 OS profile；它不承诺拒绝
+所有 Unix socket 或本地 DNS IPC。独立 Auth 样板的 Socket guard 才严格拒绝 DNS 名、IPv6 与 Unix
+socket。当前只有 macOS profile 已实测；其他平台未验，不能把同类可执行文件存在当作等价保证。
+
+浏览器阻断 Service Worker，并且只允许本轮 Next 同源的 HTTP/WS，不允许其他本地端口。参考应用
+收信由父进程持有的 loopback HTTP 内存 mail sink 完成，真实 Resend SDK 的 base URL 指向它；
+OTP/邀请链接只保留在内存。独立 Auth 样板才使用 IPC 合成 OTP 收件箱。两者都不暴露生产 HTTP
+查询端点，也不把 cookie、OTP、token、SQL 或连接串写到证据。
+
+默认正式入口可追加 [UI-01](#ui-01-extra-cases) 或
+[F02 后台 Auth](#f02-admin-auth-extra-case) 的公开 extra case，由同一 CLI 执行 core 与额外范围。
+
+`--skip-core` 只供诊断额外 case，不能代表 P1 或完整 UI；它不会因 extra case 全绿而升级为正式验收。
+独立 Reviewer 另备的私有反例是受控诊断，不是这个通用脚本或公开 case 的运行前置，不把 reviewer
+路径、私有不变量或一次性缺口写进日常命令。任何正式执行都要核对零 skip、完整清理、源码变化为空与
+对应源码/产物绑定。本机绝对依赖路径和临时证据路径由执行环境注入，不写成通用默认值。
+
+<a id="ui-01-extra-cases"></a>
+
+## UI-01 参考应用 extra cases
+
+UI-01 的真实浏览器诊断入口复用同一 runner、冷构建、隔离 PG16、内存收件箱与清理合同：
 
 ```bash
-ENGINEERING_PNPM_INSTALL_MODE=offline ENGINEERING_PNPM_STORE_DIR=<已预热的-store> pnpm test:engineering
+node scripts/test-reference-auth-local.mjs \
+  --extra-case=./test/reference-auth/ui01-cases.mjs
 ```
 
-离线缓存缺依赖时应报告安装失败，不改在线模式绕过；不把本地消费当作真实 registry 发布。
+公开模块覆盖桌面、窄屏、登录、邀请、席位、创建/切换组织、退出、接受邀请、离开团队、读取失败、
+confirmed mutation 后只刷新、跨 scope guard、键盘焦点、accessible name、pending 防重及 401/403
+分流。登录提交限定在真实登录表单内，工作区与退出入口限定在可见 Dashboard Sidebar。故障只在浏览器层
+拦截对应 Auth HTTP 响应，仍执行真实产品界面、Server Action、本地服务和数据库断言；不能以 HTTP
+字符串或 mock 代替浏览器结果。
 
-测试不会删除已有的 tarball、消费者或其他历史目录。需要保留本次外部消费产物时，设置现有父目录与 `ENGINEERING_KEEP_SCRATCH=1`；新产物位于测试新建的唯一子目录。
+菜单测试从当前 trigger 打开后的 `aria-controls` 找到 popup，再核对 popup `aria-labelledby` 引用
+同一条 trigger id，并验证 trigger 的动态 accessible name。固定 `aria-label` 不是 Radix 的最终
+菜单名；也不使用固定弹出层名称、`force` 或 `first()` 猜测当前菜单。窄屏和桌面都要先断言响应式入口
+真实可见且有正尺寸，再执行键盘与恢复行为。
 
-## 可运行入口
+键盘检查必须按当前实际页面登录模式选择元素。默认产品使用 page 登录；只有明确配置并启用
+`NEXT_PUBLIC_LOGIN_MODE=dialog` 且页面真实显示 dialog 时，才可检查 LoginDialog。默认 page 场景应
+检查实际登录表单、成员移除 alertdialog 的 Escape、焦点 trap/返回等合同，不能等待不存在的
+LoginDialog，也不能把某一次模式的结果写成两种模式都已验。keyboard/ARIA 检查不等于 axe、真机读屏
+或完整 WCAG。
 
-| 范围         | 入口                                     | 性质                                                                                                                                           |
-| ------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 根工程       | `pnpm test:engineering`                  | 真实 Node `node:test`：私有边界、`.env` 忽略、tarball 合同、Workspace 外消费、Tailwind 插件、Turbo CLI hash                                    |
-| 根 routing   | `pnpm test:routing`                      | 真实 Node `node:test` 通过 Next adapter 加载应用 proxy，覆盖 absolute rewrite、redirect、外部 target 与 origin                                 |
-| 根 domain    | `pnpm test:domain`                       | Node 24 module mocks + `tsx`；运行 `test/domain/*.test.ts`，领域 PG 与迁移用例需主控按下方变量表注入隔离连接                                   |
-| 本地合成 PG  | `pnpm test:pg:local`                     | 本机临时 PG16、注入合成连接、串行运行全部 domain/packages，拒绝任何 skip 并清理；前置条件见 [本地 PG 说明](local-pg-tests.md)                  |
-| 包产物       | `pnpm test:packages`                     | `build:packages` 先按 `@sunpcm/niu-*` 构建 dist，再执行 `check:boundaries`，最后跑 `test/packages/*.test.mjs`；真实 PG 变量缺失则对应用例 skip |
-| 根总测试     | `pnpm test`                              | 串行运行 `test:engineering`、`test:routing`、`test:domain` 和 `test:packages`                                                                  |
-| 根 lint      | `pnpm exec turbo run lint`               | 只覆盖存在 `lint` script 的包                                                                                                                  |
-| 根 typecheck | `pnpm exec turbo run typecheck`          | 只覆盖存在 `typecheck` script 的包                                                                                                             |
-| 根 build     | `pnpm exec turbo run build`              | 当前覆盖 Web 和所有声明 `build` 的 `@sunpcm/niu-*` 业务包，不只有 Web；配置包与 `@niu/mail` 没有 build script                                  |
-| Web          | `pnpm --filter @niu/web lint`            | ESLint `src`                                                                                                                                   |
-| Web          | `pnpm --filter @niu/web typecheck`       | `tsc -p tsconfig.json --noEmit`                                                                                                                |
-| Web          | `pnpm --filter @niu/web build`           | Next.js production build through official Webpack (`next build --webpack`)                                                                     |
-| Web          | `pnpm --filter @niu/web build:turbopack` | Explicit optional Next.js production build through Turbopack (`next build --turbopack`)                                                        |
-| Web          | `pnpm --filter @niu/web db:migrate`      | Canonical migration CLI (`tsx scripts/migrate.ts`); requires a controller-injected `DATABASE_URL`                                              |
-| UI 包产物    | `pnpm --filter @sunpcm/niu-ui test`      | 包内 `node --test ../../test/packages/ui-artifact.test.mjs`：产物、ESM 声明、CSS 与 client 边界                                                |
-| Utils 包产物 | `pnpm --filter @sunpcm/niu-utils test`   | 包内 `node --test ../../test/packages/utils.test.mjs`：ESM 声明、根导入与工具函数                                                              |
+应用样式自检需核对只公开消费 `@sunpcm/niu-ui/styles.css`、应用 Tailwind 唯一生成器扫描已安装包的
+公开 `dist`，以及 `custom.utilities.css` 不重复引入 Tailwind。源检查与 CSS-only 编译不能替代主控
+冷构建后的计算样式、真实 viewport 和菜单边界结果。
 
-Turbo dry-run 可使用：
+低成本实施自检可串行运行 `git diff --check`、目标 JSON 解析、`node --check` 与目标文件
+Prettier/lint。冷构建、真实浏览器、隔离 PG16、完整全树门禁以及真机/VoiceOver/浏览器缩放手测
+由主控在写入停止后统一执行；实施自检不能替代这些结果。若环境未安装 axe-core，不为本地验收联网
+补装；也不把 keyboard/ARIA 检查写成自动 axe、真机读屏或完整 WCAG 已验收。
+
+<a id="f02-admin-auth-extra-case"></a>
+
+## F02 后台 Auth 参考应用 extra case
+
+后台 Auth 定向诊断复用参考应用同一 runner、冷构建、隔离 PG16、真实 Next/UI/Server Action、内存
+收件箱与清理合同：
 
 ```bash
-pnpm exec turbo run build --filter=@niu/web --dry=json
+node scripts/test-reference-auth-local.mjs \
+  --extra-case=./test/reference-auth/admin-auth-cases.mjs
 ```
 
-`test:engineering` 会实际调用该 CLI。源码变异测试串行执行；每个文件都使用同一份完整公共环境，分别记录原始 hash、临时追加字符后的 hash 和精确恢复后的 hash，并断言满足 `原始 hash != 变更后 hash` 且 `原始 hash == 恢复后 hash`。测试还独立断言 `NEXT_PUBLIC_*` 改变 hash、`RESEND_API_KEY` 的值不进入 hash 或 dry-run 输出，以及 `.next/cache/**` 被排出缓存输出。
+该模块只使用合成账号、合成角色和隔离数据库。它验证公开权限/fresh guard 合同、正常后台导航、
+普通用户/管理员/超级管理员职责差异、管理员合法管理普通用户、封禁、角色升降、合成 session
+撤销，以及现行规则下的受控代登录和退出恢复。删除账户、积分和其他后台业务不主动执行；需要观察
+已有合法 UI 权限时只读，不触发生效。
 
-源码变异测试运行期间不得并行执行 `build`、`typecheck` 或其他读取同一工作树的检查；根入口已固定 `--test-concurrency=1`，四个变异仍按串行循环逐一完成并恢复。
+测试走正式应用提供的正常操作和防御性允许/拒绝合同，不构造漏洞复现、绕过、恶意输入、请求篡改、
+攻击自动化或真实目标探测。受控代登录只保留现有产品条款；不设计新权限。正常浏览器断言应使用真实
+页面里程碑、当前 session、语义 dialog/alertdialog、菜单和导航状态；服务端 guard 可用隔离单元
+检查覆盖允许/拒绝，不以 HTTP 字符串或 mock 代替真实 UI/action 结果。
 
-N2 开始设统一停写门，并沿用于 N3 及后续批次：产品 writer、文档 writer 和其他所有并行 writer 先完成写入并停手，主控再代跑源码变异、PG、build、全树 typecheck 和 root engineering。本卡只做单文档静态对照，不执行冻结后的全树检查，也不把局部静态检查写成全树通过。
+运行仍禁止读取真实 `.env`/凭据/用户数据，禁止调用真实邮件、支付、OAuth、Captcha、SSO 或 AI，
+也不得安装或联网补包。后台 extra case 通过只代表该定向模块，不升级为完整后台、完整 UI-01、参考
+应用全绿或真实认证验收；旧 UI-01 extra case 的独立结果不能与该模块互相替代。`--skip-core` 仍只供
+诊断，不能用于声称正式聚合通过。
 
-## Runner 清单
+<a id="reference-lifecycle-command"></a>
 
-### 根与 Web
+## 用户生命周期与组织管理本地验收
 
-- 历史：N0 没有完整领域测试基线；N1 新增 `test:engineering`；N2 接入 `test:routing` 与 `test:domain`。这些“当时没有 runner”的记录只描述对应批次，不代表当前树仍没有 runner。
-- 当前：公开仓内根 `package.json` 已接线 `test:engineering`、`test:routing`、`test:domain`、`test:packages` 及串行组合 `pnpm test`，`test/packages/*.test.mjs` 和 `test/domain/*.test.ts` 亦已存在。根入口和 `test/` 内没有自动 Next E2E runner，也没有调用真实 provider 业务 API 的 runner；这不等于主控从未进行手动浏览器验收。主控报告目录（写集外禁读）可能保存手动 HTTP/browser/真实 SDK 签名 fixture；它属于报告证据，不能与公开仓 runner 混写，本流程不推断其是否存在、内容或结果。仓内 `test/domain/provider-signature.test.ts`、`test/domain/provider-contracts.test.ts` 与 `test/packages/commerce-core.test.mjs` 有本地真实 SDK / HMAC 签名 fixture，用于合成 payload 的本地签验与适配；真实 provider API 和真实业务 API 未验，运行结果待主控独立验收。
-- 根：`scripts/dependency-boundaries.mjs` 与 `test/packages/dependency-boundaries.test.mjs` 固定检查包图无环、无未声明依赖（第三方与 workspace 均按真正包根归一化，含 scoped/subpath，Node builtin 排除）、workspace 子路径须在 `exports` 声明、运行时 value 依赖不得只藏在 devDependencies、无 `@/` 或相对路径逃逸到 app/别包、core（contracts/utils/auth/commerce）根入口不泄漏 Next/PG/SDK 且 provider/client 子路径合法可选依赖不误判、UI 不泄漏 server-only/Node/数据库、导出目标缺 dist 不默认 green；负向变异按统一停写门留待主控全停后代跑，本卡未执行。
-- N2 attempt-04 新增 `test:routing`；它在 Node adapter 层验证 proxy header 语义，但不替代生产 build、HTTP 或浏览器 E2E。
-- `apps/web`：存在 `dev`、`build`、`build:turbopack`、`start`、`lint`、`typecheck`、`analyze`、`db:migrate`。默认 `build` 与 `analyze` 都显式使用官方 Webpack；Turbopack 只通过独立脚本显式选择，构建失败时不会静默切换。
-- `db:migrate` 是当前 canonical 产品迁移入口：`apps/web/scripts/migrate.ts` 读取受控入口显式注入的 `DATABASE_URL`，用单连接只读探针核对连接身份和 `_n2` 账本，再关闭探针；新空库/原生 `_niu` 库调用包内 `runMigrations`，存在 `_n2` 的旧库调用 `takeoverMigrations` 与冻结 PG16 合同。CLI 不导入旧 `_n2` runner/旧 SQL 模块，不自行加载 `.env`，也不做本地库兜底。旧 runner 只保留为历史回归和只读诊断资产。
-- 真实 Node 服务的启动 gate 位于 `apps/web/src/instrumentation.ts`：`instrumentation.register()` 在应用层 Sentry/Nano 初始化前调用只读产品兼容检查，核对 `_niu` journal、逐模块精确 `contract_version`、`nano_payments_cms` profile activation、产品 5 表/6 enum 以及 public `relkind` 为 `r`/`p`。build/export 跳过，edge 分支不变。Next 16.3.3 会先 bind 并打印 `Ready` 再执行 instrumentation；兼容性失败使进程 exit 1，不启动 Sentry/Nano，不进入可服务状态。
-- 根 `test:domain` 在 Node 24 下使用 `node --experimental-test-module-mocks --import tsx --test --test-concurrency=1 test/domain/*.test.ts`，并通过 `TSX_TSCONFIG_PATH=test/domain/tsconfig.json` 加载测试路径；它不包含 `routing.test.mjs`。`test:routing` 仍是独立的 `.test.mjs` 入口，不能并入或替代 domain 漂移。
-- 当前 PG runner 所需变量只列名称，不保存 URL 或凭据：`test/domain/helpers.ts` 与领域 PG 用例需要 `DATABASE_URL`、`DOMAIN_TEST_EXPECTED_DATABASE`、`DOMAIN_TEST_EXPECTED_PORT`；Auth 用例另需合成 `BETTER_AUTH_SECRET`，HTTP 验证的 `NEXT_PUBLIC_SITE_URL`、`NEXT_PUBLIC_BETTER_AUTH_URL` 必须与请求 Origin 对齐，不能靠 `NODE_ENV=test` 关闭 Origin 检查。`test/domain/migration.test.ts` 另用 `N2_REFERENCE_DATABASE_URL`、`MIGRATION_C01_DATABASE_URL`、`MIGRATION_FAULT_DATABASE_URL`；`test/packages/auth-pg.test.mjs` 用 `AUTH_PG_TEST_URL`、`AUTH_PG_TEST_DB`、`AUTH_CREDITS_PG_TEST_URL`、`AUTH_CREDITS_PG_TEST_DB`；`test/packages/commerce-pg.test.mjs` 及 `test/domain/commerce-instance-isolation.test.ts` 用 `COMMERCE_PG_DATABASE_URL`、`COMMERCE_PG_FOREIGN_DATABASE_URL`、`COMMERCE_PG_EXPECTED_DATABASE`、`COMMERCE_PG_EXPECTED_ROLE`；`test/packages/pg-profiles-pg.test.mjs` 用 `PG_PROFILES_TEST_URL`、`PG_PROFILES_TEST_EXPECTED_DATABASE`、`PG_PROFILES_TEST_EXPECTED_ROLE`。
-- 隔离身份与 guard 先于写入：领域应用库为 `nexty_overnight_20261105_n4_app`，旧链参考库（仅供 `N2_REFERENCE_DATABASE_URL`）为 `nexty_overnight_20261105_test`，C01 空库为 `nexty_overnight_20261105_migration_c01`，故障/修复空库为 `nexty_overnight_20261105_migration_fault_c01`；N3 专用库名前缀为 `nexty_overnight_20261105_n3_`，P1-3 真实 CLI 使用 `nexty_overnight_20261105_n3_cli_fresh` 和 `nexty_overnight_20261105_n3_cli_legacy`，本地入口合计 14 个独占库，测试角色均为 `nexty_overnight_test`。配置检查先核变量齐全、expected database/role 与库名前缀、禁用库名；随后连接身份用 `current_database()` / `current_user()` 核对，配置不全或身份不符时 fail closed。只有 guard 通过后才允许 DDL、migration、DML、seed 或 cleanup。`test:domain` 缺少必需变量会 fail；部分 package PG 用例缺变量才 skip，skip 不能记为通过。
-- DDL/DML/cleanup 边界：`migration.test.ts` 仅在 guard 后 `drop schema` / `create schema`；`helpers.ts` 仅在事务内校验身份后 `truncate ... restart identity cascade`；`auth-pg.test.mjs` 的 seed/delete 与 `pg-profiles-pg.test.mjs` 的 drop/type cleanup 同样受 guard 约束。上述执行都留待全部 writer 停写后由主控在隔离 PG 代跑，本卡未执行。
-- 当前根 `package.json` 已把 `better-auth`、`drizzle-orm`、`next`、`postgres`、React、Stripe 等列为直接 devDependency；lock 的受控 frozen install 是前序记录，本卡未复跑。不得用 `NODE_PATH`、手工 symlink、根临时 tsconfig 或源码 alias 绕过真实依赖和 peer-context 解析。
-- `apps/web/src/lib/logger`：所有公开日志方法的 message 与结构化 payload 先经过共享不可变脱敏层，再写入 Pino 与 Sentry；覆盖 Authorization/Cookie、token/API secret、connection string 和嵌套 Error。原始 Pino 实例不对外暴露。自由文本只识别带 Bearer/Basic、凭据键值或 URL userinfo 等明确格式，无法识别没有标签的任意字符串秘密。
-- Web 的 `.env.example` 是构建/运行时变量入口；本地实际值应放被忽略的 `.env.local`。历史：N1 构建只使用主控提供的合成 `runtime/build-test.env`；当前值仍由主控受控注入，本卡不读取任何真实 `.env`。
-- `test/domain/*` 当前还包含 application、auth、commerce、credits、fulfillment、permissions、provider-contracts 与 provider-signature runner；部分 CMS、反馈权限、统计和动作错误用例需要上述隔离 PG，配置、脱敏、HTML 清理、本地 SDK 签名及无基础设施凭据行为使用普通 Node / module mock 测试。单独运行应用文件不替代全部 writer 停写后的 root 回归。
+在上面的参考应用隔离环境中，从仓库根目录执行以下命令。两个生命周期模块仅操作当轮创建的合成账户与组织。用户模块通过个人设置和后台页面及公开注销接口操作。组织模块通过页面创建团队，通过公开 Auth 接口更名、删除和重新选择工作区。
 
-### 可发布候选包
+```bash
+pnpm test:reference-auth:local \
+  --extra-case=./test/reference-auth/ui01-cases.mjs \
+  --extra-case=./test/reference-auth/admin-auth-cases.mjs \
+  --extra-case=./test/reference-auth/user-lifecycle-cases.mjs \
+  --extra-case=./test/reference-auth/org-management-cases.mjs
+```
 
-- 历史（N0/N1）：当时的 `@niu/auth`、`@niu/db`、`@niu/mail`、`@niu/ui`、`@niu/utils` 只有 `lint` / `typecheck`（`@niu/db` 另有 Drizzle CLI script），没有 auth 行为、schema/migration/事务、邮件模板渲染或发送、组件/可访问性/浏览器及 utils 单测 runner；N1 也不对空测试库执行迁移。这是当时的 runner 缺口，不是当前树的事实。
-- 当前业务候选包以各自 `package.json` 为准，主要使用 `@sunpcm/niu-*`；根 `build:packages` 的 `--filter="@sunpcm/niu-*"` 只覆盖这一命名集合。`@niu/mail` 与 `@niu/*` 配置包仍用旧命名，`@niu/web` 是 private app；它们不在该 filter 内。
-- Auth / Commerce：`@sunpcm/niu-auth` 有 `build`、`lint`、`typecheck`、`prepack`，`test/packages/auth-core.test.mjs`、`auth-next.test.mjs`、`auth-pg.test.mjs` 分别覆盖核心策略、Next 适配与 PG adapter；`@sunpcm/niu-commerce` 有 `build`、`lint`、`typecheck`，`commerce-core.test.mjs`、`commerce-pg.test.mjs` 覆盖核心业务与 PG 事务。`test/domain/` 另有 auth、commerce 和 provider-contracts runner。
-- Next / Utils / UI：`@sunpcm/niu-next` 有 `build`、`lint`、`typecheck`、`prepack`，`auth-next.test.mjs` 按其 manifest 检查 server root 与独立 client 子路径；`@sunpcm/niu-utils` 有 `build`、`lint`、`typecheck`、包内 `test`、`prepack`，对应 `utils.test.mjs`；`@sunpcm/niu-ui` 有 `build`、`lint`、`typecheck`、包内 `test`、`prepack`，对应 `ui-artifact.test.mjs`。`test/packages` 内没有 UI 组件运行时/浏览器 runner。
-- DB / PG / Contracts：`@sunpcm/niu-db`、`@sunpcm/niu-persistence-pg` 和 `@sunpcm/niu-contracts` 有 `build`、`lint`、`typecheck`；根测试文件 `db-factory.test.mjs`、`drizzle-peer-contract.test.mjs`、`pg-profiles.test.mjs`、`pg-profiles-pg.test.mjs`、`dependency-boundaries.test.mjs` 覆盖连接工厂、peer/产物合同、migration profile 与包边界；`auth-pg.test.mjs` 和 `commerce-pg.test.mjs` 通过 `@sunpcm/niu-persistence-pg` 的 schema 子路径接入 PG。
-- `@niu/mail` 当前有 `lint`、`typecheck`，没有 `build` 或包内 `test`；`test/domain/application-mail-contract.test.ts` 是邮件合同 runner，`test/packages` 内没有模板渲染/发送 runner。`@sunpcm/niu-auth`、`@sunpcm/niu-commerce`、`@sunpcm/niu-next`、`@sunpcm/niu-db`、`@sunpcm/niu-persistence-pg`、`@sunpcm/niu-contracts` 没有包内 `test` script，其同名族测试由根 `test:packages` 统一选取。以上只描述 runner 接线，本卡未执行测试、未声明任何结果。
+<a id="admin-credit-command"></a>
 
-### 配置包
+## 参考应用后台、反馈、健康检查与团队任务读取
 
-- `@niu/eslint-config`、`@niu/postcss-config`、`@niu/tailwind-config`、`@niu/tsconfig`：当前 `package.json` 没有 scripts，没有独立 runner，不能写成测试通过。
-- `@sunpcm/niu-prettier-config`：没有包内 script 或镜像式包内测试；根 `test:engineering` 的入口包含实际 `pnpm pack` 和 Workspace 外消费者检查，涉及 plugin 依赖、文件白名单、registry、peer 范围和格式化行为。本卡未执行，结果待主控独立验收。
+在本页所述回环环境、离线浏览器及独占 PG16 中，从仓库根目录运行完整公共用例。
 
-### fixtures、templates 与生成器
+```bash
+pnpm test:reference-auth:local \
+  --extra-case=./test/reference-auth/ui01-cases.mjs \
+  --extra-case=./test/reference-auth/admin-auth-cases.mjs \
+  --extra-case=./test/reference-auth/user-lifecycle-cases.mjs \
+  --extra-case=./test/reference-auth/org-management-cases.mjs \
+  --extra-case=./test/reference-auth/admin-credit-cases.mjs \
+  --extra-case=./test/reference-auth/admin-net-spend-cases.mjs \
+  --extra-case=./test/reference-auth/admin-batch-credit-cases.mjs \
+  --extra-case=./test/reference-auth/admin-subscription-display-cases.mjs \
+  --extra-case=./test/reference-auth/admin-overview-revenue-cases.mjs \
+  --extra-case=./test/reference-auth/admin-overview-activity-cases.mjs \
+  --extra-case=./test/reference-auth/feedback-cases.mjs \
+  --extra-case=./test/reference-auth/health-cases.mjs \
+  --extra-case=./test/reference-auth/team-resource-read-cases.mjs
+```
 
-- 当前树没有 `fixtures/` 或 `templates/` 包；`pnpm-workspace.yaml` 已纳入两类目录，工程测试会拒绝其中任何非 `private: true` 的 `package.json`。
-- Plop 生成的包不再写 `echo "no tests"`。生成新包后如果没有测试，应明确记录缺口，不得补一个恒真占位 script。
+订单用例写入本轮合成订单和退款金额，积分扣退使用本地 Commerce SDK 与 PG adapter。概览用例比较页面以及独占库中相同时间窗的结果。公共健康用例读取匿名就绪响应；独立的数据库中断恢复演练只操作当轮创建且已核对所有权的容器。
 
-## 测试边界
+## 离线 engineering 参数
 
-- `pnpm test:engineering` 不是业务 E2E，不证明 Auth、积分、支付、Nano、数据库事务或真实 provider 行为。仓内本地真实 SDK 签名 / HMAC fixture 与真实 provider API、真实业务 API 分属不同层级；后者未验。主控报告目录写集外禁读，其中是否有手动 HTTP/browser 验收证据、证据内容与结果均待主控独立验收，不能编造。
-- 外部消费者使用本地产 tarball，不是私有 registry 发布；registry 只验证 manifest 路由，没有上传或权限回读。
-- Prettier 消费测试在唯一 scratch 中打包并安装；安装模式与可选 store 由上文变量配置，不写死开发者机器路径或历史交付目录。
-- 构建检查可使用主控合成的 `runtime/build-test.env`。禁止读取或复制源目录真实 `.env`、凭据和用户数据。
-- 历史：N1 的空 PostgreSQL 仅作为隔离身份，不创建 schema、不跑 Drizzle migration、不执行领域 DDL。当前：`test/domain` 与 `test/packages` 已定义按 guard 执行 schema/migration/DDL/DML/cleanup 的 PG runner；domain 缺必需变量会 fail，部分 package PG 用例缺变量才 skip。历史段落不声明当前源码通过，当前检查以本轮日志为准。
+`ENGINEERING_PNPM_INSTALL_MODE=offline` 与 `ENGINEERING_PNPM_STORE_DIR` 指向已有完整 store。
+实际安装记录在 `node_modules/.modules.yaml`；不要因为另一个 store 目录存在就假定内容齐全。
+其余可注入项由 `test/engineering.test.mjs` 读取：
 
-## 本批坑清单
+- `ENGINEERING_TEST_SCRATCH_ROOT`、`ENGINEERING_KEEP_SCRATCH`：独占临时证据及保留策略。
+- `ENGINEERING_PNPM_EXECUTABLE`、`ENGINEERING_TAR_EXECUTABLE`：明确工具入口。
 
-1. Turbo 旧配置没有 `$TURBO_DEFAULT$`，导致 `apps/web/proxy.ts`、`gtag.js` 等包根文件不进入默认 hash。现在保留默认输入，同时显式包含根级文件和共享配置。
-2. `$ANALYZE` 是环境变量，不是文件输入；已从 `inputs` 移除并在 `env` 声明。
-3. `.next/**` 会把 `.next/cache/**` 带入缓存产物；现用否定模式排除。
-4. Turbo strict mode 会过滤未声明的变量。公共输出变量按 `env` 参与 hash，运行时秘密按 `passThroughEnv` 传递但不参与 hash。
-5. Prettier 插件仅放在配置包 `dependencies` 仍不够：Prettier 会从消费者根解析字符串插件。配置现在使用 `require.resolve(...)` 指向配置包实际依赖，并已由外部 consumer 证明。
-6. 当前 worktree 有 Auth 迁移 WIP。实施和检查必须保留这些改动，不能 reset、stash 或用 HEAD 重建。
-7. 历史（N1）：`apps/web/next-env.d.ts` 和 lockfile 属于既有 WIP；当时只合并必要工程配置，不把原 WIP 归为 N1 新成果。
+工程测试会串行暂改指定源码以验证 Turbo hash，再恢复原字节。它运行时不得有其他 writer、
+变异或同树 build/typecheck。外部消费者必须来自真实 tarball，不能用 workspace 安装结果填绿。
 
-## 当前结论口径
+## 隔离与执行顺序
 
-- 历史记录（前序批次）：工程测试、pack allowlist、外部 tarball 消费、Tailwind 插件、Turbo hash 对照曾在本机通过；本卡未复跑，不能据此声明当前 N3 测试绿。
-- 历史记录：主控公开受控子集 Auth + application + migration + permissions 的 78/78 状态只到 pre-GPT 冻结，只能作为当时该子集事实，不能写成全 N2 或当前 N3 通过；本卡不读报告确认。
-- 历史：N2 当时 Commerce 尚未完成、整体未批准。当前：N3 attempt-01 只完成本单文档的 runner 事实刷新与静态对照，整体测试与 Review 结果待主控独立验收；本卡不提供 N3 批准。
-- 历史边界（P1-3 门禁前）：当时不可声明领域业务测试、真实 PostgreSQL 迁移、私有 registry、Next 冷构建等价性、浏览器/Vite 消费、生产或真实业务 provider API 已验证；这些表述只描述当时冻结状态。
-- 2026-11-18 P1-3 最终门禁：PG16 domain 280、packages 211，零 skip、14 个独占合成库，exit 0；typecheck 20、lint 106 个既有 warning/0 error/0 新增、routing 4、离线 engineering 4，也全部 exit 0。真实 CLI 的新空库和旧链接管路径均 exit 0；结构漂移拒绝、同名 view 拒绝、只读快照及账本保留通过。
-- 同日真实 Next 16.3.3 门禁：临时 8 GiB 堆 Webpack 冷构建 exit 0，兼容库 `next start` HTTP 200；缺 `feedback_replies` 时 exit 1，两张 `_niu` 元数据和缺表状态保持不变。首轮 `prepare().catch` 只记录错误但进程继续存活的 RED 已修正；实际框架仍会先 bind/打印 `Ready`，最终保证是进程 exit 1、不启动 Sentry/Nano、不进入可服务状态。
-- 仍未验：真实依赖/环境、provider、SSO、registry、真实业务数据和生产环境；E3 的默认 V8 堆内存问题仍开放，8 GiB 只是本次冷构建 workaround。根 `test/` 仍没有自动 Next E2E runner，上述 Next 正反例由主控门禁实跑，不能由本地 PG 入口推导。
-- 任何最终检查失败都应以实际命令和退出码记录；未运行项保持“待代跑”或“未覆盖”。
+1. 先核主仓、分支、HEAD、dirty/index、版本和当次授权；用户暂停时不开始测试或 Review。
+2. 全部 writer 停写后才串行运行源码变异、PG、build、全树类型/lint、样板与工程测试。
+3. 数据库使用新建合成库；优先一键入口，由脚本生成精确库名/角色/端口/连接与 guard。
+   手工入口的精确变量以 `scripts/test-pg-local.mjs` 的 `syntheticEnvironment` 和目标 runner 为准，
+   不从真实 `.env`、生产连接或已有卷兜底。
+4. Canonical 迁移显式执行；启动 gate 只读。冻结合同见 `migrations-canonical.md`，不得通过改 SQL、
+   放宽接管指纹或删除旧账本让测试通过。
+5. 每步记录真实 command/cwd/HEAD/WIP 指纹、产物 hash、退出码、TAP 收集和 skip 数。
+   缓存命中、mock、局部编译与完整冷构建分开，旧产物证据不覆盖新补丁。
+6. 检查权限拒绝、业务失败、未执行与独立复核分项记录。子节点受阻时由已授权执行方受控代跑，
+   不绕权限、不假装子节点已验证。
+
+## Review 分工
+
+实施节点负责写集内代码和自检；未参与实施的 Reviewer 负责源码/合同、反例与独立结论。
+协调端可以执行受控检查，但不能把实施自检换名为独立批准。发现返修后重新固定候选与受影响证据；
+错误传播、资金事务、插件可选边界按[架构](platform-architecture.md)核对；问题与验收结果回写 TODO。
+提交、push、merge、真实依赖调用和部署分别遵循用户当次授权；Review 通过本身不解除这些边界。

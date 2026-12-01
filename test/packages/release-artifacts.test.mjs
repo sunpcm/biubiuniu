@@ -71,6 +71,7 @@ const NAMES = [
   "@sunpcm/niu-feature-nano",
   "@sunpcm/niu-persistence-pg",
   "@sunpcm/niu-prettier-config",
+  "@sunpcm/niu-runtime",
 ];
 
 const ALLOWLIST = validateAllowlist({

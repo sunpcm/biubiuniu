@@ -65,7 +65,11 @@ export function Newsletter() {
       <p className="text-sm mb-3">{t("description")}</p>
       <form onSubmit={handleSubscribe} className="flex flex-col gap-2 max-w-64">
         <div className="flex">
+          <label htmlFor="newsletter-email" className="sr-only">
+            {t("emailLabel")}
+          </label>
           <input
+            id="newsletter-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

@@ -172,21 +172,30 @@ async function fileToBase64(file: File): Promise<string> {
 }
 
 export function NanoStudio({ config }: NanoStudioProps) {
-  const t = useTranslations("Landing.Nano.ui");
-  const { data: session, isPending: sessionPending } = authClient.useSession();
-  const isSignedIn = !!session?.user;
-  // The server scopes every task by the balance-owning subject (team workspace
-  // or personal). All per-identity client state follows the same key, so a
-  // sign-out, account switch, or workspace switch resets it.
-  const subjectKey = nanoClientSubjectKey(
+  const { data: session, isPending: sessionPending, error: sessionError } = authClient.useSession();
+  const subjectKey = sessionPending || sessionError ? null : nanoClientSubjectKey(
     session?.user?.id,
     (session?.session as { activeOrganizationId?: string | null } | undefined)
       ?.activeOrganizationId,
   );
+
+  // Remount synchronously on identity/scope changes, before any old result or
+  // history is rendered for a different account (including within one team).
+  return <NanoStudioContent
+    key={subjectKey ?? (sessionPending || sessionError ? "unavailable" : "guest")}
+    config={config}
+    subjectKey={subjectKey}
+    sessionPending={sessionPending || Boolean(sessionError)}
+  />;
+}
+
+function NanoStudioContent({ config, subjectKey, sessionPending }: NanoStudioProps & {
+  subjectKey: string | null;
+  sessionPending: boolean;
+}) {
+  const t = useTranslations("Landing.Nano.ui");
+  const isSignedIn = subjectKey !== null;
   const subjectKeyRef = useRef<string | null>(subjectKey);
-  useEffect(() => {
-    if (!sessionPending) subjectKeyRef.current = subjectKey;
-  }, [sessionPending, subjectKey]);
   const { admit, get, list, cancel, poll } = useNanoTask(NANO_API_BASE);
 
   const [prompt, setPrompt] = useState("");
@@ -236,11 +245,29 @@ export function NanoStudio({ config }: NanoStudioProps) {
     [get, list],
   );
 
-  const showError = useCallback((caught: unknown) => {
+  const showError = useCallback((caught: unknown, refreshHistory = true) => {
     if (!mountedRef.current) return;
-    setError(toNanoClientError(caught));
+    const failure = toNanoClientError(caught);
+    if (["AUTH_REQUIRED", "FORBIDDEN", "NOT_FOUND"].includes(failure.code) ||
+        [401, 403, 404].includes(failure.status)) {
+      setTask(null);
+      setSelectedTaskId(null);
+      getControllerRef.current?.abort();
+      pollControllerRef.current?.abort();
+      setRefreshing(false);
+      setPolling(false);
+      if (subjectKeyRef.current) removeLocalValue(nanoLocalTaskKey(subjectKeyRef.current));
+      if (refreshHistory) setHistoryRefreshToken((token) => token + 1);
+    }
+    setError(failure);
     setNotice(null);
   }, []);
+
+  // A failed history load already discarded its page. Do not recursively
+  // request another page on persistent 401/403/404.
+  const showHistoryError = useCallback((caught: NanoClientError) => {
+    showError(caught, false);
+  }, [showError]);
 
   const refreshTask = useCallback(
     async (taskId: string): Promise<UiNanoTask | null> => {
@@ -248,6 +275,7 @@ export function NanoStudio({ config }: NanoStudioProps) {
       const controller = new AbortController();
       getControllerRef.current = controller;
       setRefreshing(true);
+      setTask(null);
       try {
         const nextTask = await get(taskId, { signal: controller.signal });
         if (
@@ -330,7 +358,6 @@ export function NanoStudio({ config }: NanoStudioProps) {
 
   useEffect(() => {
     if (sessionPending || restoredForSubjectRef.current === subjectKey) return;
-    const previousSubject = restoredForSubjectRef.current;
     restoredForSubjectRef.current = subjectKey;
     getControllerRef.current?.abort();
     pollControllerRef.current?.abort();
@@ -341,17 +368,6 @@ export function NanoStudio({ config }: NanoStudioProps) {
     setNotice(null);
     // The v1 key was shared by every account on this device; drop it.
     removeLocalValue(NANO_LEGACY_LOCAL_TASK_KEY);
-    if (previousSubject) {
-      // A different identity now owns this tab (sign-out, account switch, or
-      // workspace switch): the previous one's draft must not stay on screen.
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-      setPrompt("");
-      setUpload(EMPTY_UPLOAD);
-      setSelectedCaseId(undefined);
-    }
     if (!subjectKey) return;
     const storageKey = nanoLocalTaskKey(subjectKey);
     const lastTaskId = readLocalValue(storageKey);
@@ -388,6 +404,32 @@ export function NanoStudio({ config }: NanoStudioProps) {
         showError(caught);
       });
   }, [get, sessionPending, showError, subjectKey, watch]);
+
+  useEffect(() => {
+    if (!subjectKey || sessionPending) return;
+    const revalidate = () => {
+      if (document.visibilityState === "hidden") return;
+      setHistoryRefreshToken((token) => token + 1);
+      if (selectedTaskId) {
+        pollControllerRef.current?.abort();
+        setPolling(false);
+        void refreshTask(selectedTaskId).then((fresh) => {
+          if (mountedRef.current && fresh &&
+              ["queued", "leased", "dispatching", "running"].includes(fresh.status)) {
+            void watch(fresh.taskId);
+          }
+        });
+      }
+    };
+    document.addEventListener("visibilitychange", revalidate);
+    window.addEventListener("focus", revalidate);
+    window.addEventListener("pageshow", revalidate);
+    return () => {
+      document.removeEventListener("visibilitychange", revalidate);
+      window.removeEventListener("focus", revalidate);
+      window.removeEventListener("pageshow", revalidate);
+    };
+  }, [refreshTask, selectedTaskId, sessionPending, subjectKey, watch]);
 
   const loadExampleImage = useCallback(
     async (sourceUrl: string) => {
@@ -559,7 +601,7 @@ export function NanoStudio({ config }: NanoStudioProps) {
         if (!admitted?.taskId) throw nanoCodeError("INTERNAL");
         // Late response after the identity changed: the task belongs to the
         // subject that submitted it. Do not show it or remember it here.
-        if (!subjectAtSubmit || subjectKeyRef.current !== subjectAtSubmit) return;
+        if (!mountedRef.current || !subjectAtSubmit || subjectKeyRef.current !== subjectAtSubmit) return;
         setLastSubmission({ requestKey, fingerprint });
         setSelectedTaskId(admitted.taskId);
         writeLocalValue(nanoLocalTaskKey(subjectAtSubmit), admitted.taskId);
@@ -569,8 +611,8 @@ export function NanoStudio({ config }: NanoStudioProps) {
             ? t("composer.admitted")
             : t("composer.idempotentReplay"),
         );
-        await refreshTask(admitted.taskId);
-        await watch(admitted.taskId);
+        const fresh = await refreshTask(admitted.taskId);
+        if (mountedRef.current && fresh) await watch(admitted.taskId);
       } catch (caught) {
         showError(caught);
       } finally {
@@ -595,6 +637,8 @@ export function NanoStudio({ config }: NanoStudioProps) {
 
   const selectHistoryTask = useCallback(
     (item: NanoTaskSummary) => {
+      pollControllerRef.current?.abort();
+      setPolling(false);
       setSelectedTaskId(item.taskId);
       if (subjectKeyRef.current) {
         writeLocalValue(nanoLocalTaskKey(subjectKeyRef.current), item.taskId);
@@ -609,10 +653,25 @@ export function NanoStudio({ config }: NanoStudioProps) {
       setError(null);
       try {
         await cancel(taskId);
+        if (!mountedRef.current) return;
         setNotice(t("composer.canceled"));
         setHistoryRefreshToken((token) => token + 1);
         await refreshTask(taskId);
       } catch (caught) {
+        if (!mountedRef.current) return;
+        const failure = toNanoClientError(caught);
+        if (failure.status === 204 && failure.code === "NO_READABLE_RESULT") {
+          getControllerRef.current?.abort();
+          pollControllerRef.current?.abort();
+          setRefreshing(false);
+          setPolling(false);
+          setTask(null);
+          setSelectedTaskId(null);
+          if (subjectKeyRef.current) removeLocalValue(nanoLocalTaskKey(subjectKeyRef.current));
+          setHistoryRefreshToken((token) => token + 1);
+          setNotice(t("composer.cancelAcceptedWithoutResult"));
+          return;
+        }
         showError(caught);
       }
     },
@@ -830,9 +889,9 @@ export function NanoStudio({ config }: NanoStudioProps) {
           onSelect={selectHistoryTask}
           onCancel={(taskId) => void cancelTask(taskId)}
           onRefresh={() => {
-            if (task) void refreshTask(task.taskId);
+            if (selectedTaskId) void refreshTask(selectedTaskId);
           }}
-          onError={showError}
+          onError={showHistoryError}
           refreshToken={historyRefreshToken}
         />
       </div>

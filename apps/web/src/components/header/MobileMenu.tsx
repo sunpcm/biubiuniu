@@ -35,18 +35,20 @@ export default function MobileMenu() {
 
   const rawHeaderLinks = tHeader.raw("links") as HeaderLink[];
   const { enabled: nanoEnabled } = useNanoConfig();
-  const headerLinks: HeaderLink[] = rawHeaderLinks
-    .map((link) => ({
-      ...applyPricingOverride(link),
-      items: link.items?.map((item) => ({ ...item })),
-    }));
+  const headerLinks: HeaderLink[] = rawHeaderLinks.map((link) => ({
+    ...applyPricingOverride(link),
+    items: link.items?.map((item) => ({ ...item })),
+  }));
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="p-2" aria-label="Open menu">
+      <DropdownMenuTrigger
+        className="focus-visible:ring-ring rounded-md p-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+        aria-label={tHeader("openMenu")}
+      >
         <Menu className="h-5 w-5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
+      <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-2rem))]">
         <DropdownMenuLabel>
           <I18nLink
             href="/"
@@ -54,7 +56,13 @@ export default function MobileMenu() {
             prefetch={true}
             className="flex items-center space-x-1 font-bold"
           >
-            <Image alt={t("title")} src="/logo-mini.png" className="h-6 w-6" width={32} height={32} />
+            <Image
+              alt={t("title")}
+              src="/logo-mini.png"
+              className="h-6 w-6"
+              width={32}
+              height={32}
+            />
             <span className="font-brand font-normal lowercase">{t("title")}</span>
           </I18nLink>
         </DropdownMenuLabel>
@@ -108,7 +116,7 @@ export default function MobileMenu() {
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="px-2 py-1.5">
             <Languages className="mr-2 h-4 w-4" />
-            <span>Language</span>
+            <span>{tHeader("language")}</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="border-border/70 min-w-36 rounded-lg p-1.5 shadow-md">
             <LocaleSwitcher variant="submenu" />
@@ -116,7 +124,7 @@ export default function MobileMenu() {
         </DropdownMenuSub>
         <DropdownMenuSeparator />
         <div className="flex items-center justify-between px-2 py-1.5">
-          <span className="text-sm">Theme</span>
+          <span className="text-sm">{tHeader("theme")}</span>
           <ThemeToggle />
         </div>
       </DropdownMenuContent>

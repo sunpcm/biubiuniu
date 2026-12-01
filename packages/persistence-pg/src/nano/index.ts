@@ -20,12 +20,12 @@ import {
   asc,
   desc,
   eq,
+  exists,
   getTableColumns,
   gte,
   inArray,
   isNotNull,
   isNull,
-  lt,
   lte,
   or,
   sql,
@@ -58,6 +58,9 @@ import {
   nanoTasks,
   type NanoTaskRow,
 } from "../schema/nano.js";
+
+import { member } from "../schema/auth.js";
+import { creditTransactions } from "../schema/commerce.js";
 
 type NanoDb = Pick<
   PostgresJsDatabase<Record<string, unknown>>,
@@ -109,6 +112,106 @@ function mapTask(row: NanoTaskProjection): NanoTask {
 
 function claimPredicate(claim: NanoClaim) {
   return and(eq(nanoTasks.leaseOwner, claim.leaseOwner), eq(nanoTasks.leaseToken, claim.leaseToken));
+}
+
+/**
+ * Scope from a fresh server workspace, never from client query parameters.
+ * The active org's membership and role are checked in the read statement.
+ * Site-wide roles are deliberately not part of this input.
+ */
+export interface NanoReadScope {
+  userId: string;
+  organizationId: string | null;
+}
+
+/**
+ * Existing frozen schema: org task user_id is null (balance subject), while
+ * the original usage ledger row linked by spend_tx_id records the actor.
+ * Refunds do not replace this link. Missing attribution is not member-readable.
+ */
+function nanoReadPredicate(db: Pick<NanoDb, "select">, productId: string, scope: NanoReadScope) {
+  const { userId, organizationId } = scope;
+  const product = eq(nanoTasks.productId, productId);
+  if (!organizationId) {
+    return and(
+      product,
+      eq(nanoTasks.subjectKey, nanoSubjectKey({ userId, organizationId: null })),
+      eq(nanoTasks.userId, userId),
+      isNull(nanoTasks.organizationId),
+    );
+  }
+
+  const ownUsage = exists(
+    db.select({ id: creditTransactions.id }).from(creditTransactions).where(and(
+      eq(creditTransactions.id, nanoTasks.spendTxId),
+      eq(creditTransactions.organizationId, organizationId),
+      eq(creditTransactions.type, "usage"),
+      eq(creditTransactions.userId, userId),
+    )),
+  );
+  const liveMember = exists(
+    db.select({ id: member.id }).from(member).where(and(
+      eq(member.organizationId, organizationId),
+      eq(member.userId, userId),
+      or(inArray(member.role, ["owner", "admin"]), ownUsage),
+    )),
+  );
+  return and(
+    product,
+    eq(nanoTasks.subjectKey, nanoSubjectKey({ userId: null, organizationId })),
+    eq(nanoTasks.organizationId, organizationId),
+    isNull(nanoTasks.userId),
+    liveMember,
+  );
+}
+
+/** The optional UTC timestamp preserves all PG microseconds in new cursors. */
+export interface NanoReadCursor {
+  createdAt: Date;
+  id: string;
+  createdAtExact?: string;
+}
+
+type NanoPageInput = { cursor: NanoReadCursor | null; limit: number };
+
+function readPage(db: NanoDb, scope: ReturnType<typeof and>, { cursor, limit }: NanoPageInput) {
+  // Date loses the fractional part below ms. Preserve the actual ordering key
+  // as text without changing SQL storage or the public task timestamp DTO.
+  const createdAtExact = sql<string>`to_char(${nanoTasks.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+  // Bind the UTC string as text first; a driver timestamp serializer may
+  // otherwise round-trip it through Date and discard the last three digits.
+  const boundary = cursor && (
+    cursor.createdAtExact
+      ? sql`${cursor.createdAtExact}::text::timestamptz`
+      : sql`coalesce((
+          select ${nanoTasks.createdAt} from ${nanoTasks}
+          where ${and(scope, eq(nanoTasks.id, cursor.id),
+            sql`date_trunc('milliseconds', ${nanoTasks.createdAt}) = ${cursor.createdAt.toISOString()}::text::timestamptz`)}
+        ), ${cursor.createdAt.toISOString()}::text::timestamptz)`
+  );
+  // For old Date-only cursors, recover the exact key if the referenced row
+  // is still readable. New cursors do not depend on the anchor row surviving.
+  return db.select({ ...TASK_SUMMARY, createdAtExact }).from(nanoTasks)
+    .where(and(
+      scope,
+      cursor && boundary
+        ? sql`(${nanoTasks.createdAt}, ${nanoTasks.id}) < (${boundary}, ${cursor.id}::uuid)`
+        : undefined,
+    ))
+    .orderBy(desc(nanoTasks.createdAt), desc(nanoTasks.id))
+    .limit(limit + 1);
+}
+
+function mapPage(rows: (NanoTaskProjection & { createdAtExact: string })[], limit: number) {
+  const hasMore = rows.length > limit;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+  const last = page[page.length - 1];
+  return {
+    tasks: page.map(mapTask),
+    nextCursor: hasMore && last
+      ? { createdAt: last.createdAt, id: last.id, createdAtExact: last.createdAtExact }
+      : null,
+  };
 }
 
 export function createNanoRepository(db: NanoDb, productId: string): NanoTaskRepository {
@@ -360,35 +463,8 @@ export function createNanoRepository(db: NanoDb, productId: string): NanoTaskRep
     },
 
     async listBySubject(subjectKey, input) {
-      const { cursor, limit } = input;
-      const rows = await db
-        .select(TASK_SUMMARY)
-        .from(nanoTasks)
-        .where(
-          and(
-            eq(nanoTasks.subjectKey, subjectKey),
-            product(),
-            cursor
-              ? or(
-                  lt(nanoTasks.createdAt, cursor.createdAt),
-                  and(eq(nanoTasks.createdAt, cursor.createdAt), lt(nanoTasks.id, cursor.id)),
-                )
-              : undefined,
-          ),
-        )
-        .orderBy(desc(nanoTasks.createdAt), desc(nanoTasks.id))
-        .limit(limit + 1);
-
-      const hasMore = rows.length > limit;
-      const page = hasMore ? rows.slice(0, limit) : rows;
-      const last = page[page.length - 1];
-      return {
-        tasks: page.map(mapTask),
-        nextCursor:
-          hasMore && last
-            ? { createdAt: last.createdAt, id: last.id }
-            : null,
-      };
+      const rows = await readPage(db, and(eq(nanoTasks.subjectKey, subjectKey), product()), input);
+      return mapPage(rows, input.limit);
     },
 
     async markLeased(id, claim, leaseUntil) {
@@ -516,6 +592,11 @@ export interface NanoCoordinator {
    * `listDispatchable`.
    */
   get(taskId: string): Promise<NanoTask | null>;
+  /** User-facing reads only; runtime/write ownership continues to use get. */
+  getReadable(taskId: string, scope: NanoReadScope): Promise<NanoTask | null>;
+  listReadable(scope: NanoReadScope, input: NanoPageInput): Promise<{ tasks: NanoTask[]; nextCursor: NanoReadCursor | null }>;
+  /** Metadata response projection without loading input or result bytes. */
+  canRead(taskId: string, scope: NanoReadScope): Promise<boolean>;
   listDispatchable(now: Date, limit: number): Promise<NanoTask[]>;
   listStaged(now: Date, limit: number): Promise<NanoTask[]>;
   /** Summary rows: `inputRef` and `resultRef` are not loaded. */
@@ -531,8 +612,8 @@ export interface NanoCoordinator {
   /** Summary rows: `inputRef` and `resultRef` are not loaded. */
   listBySubject(
     subjectKey: string,
-    input: { cursor: { createdAt: Date; id: string } | null; limit: number },
-  ): Promise<{ tasks: NanoTask[]; nextCursor: { createdAt: Date; id: string } | null }>;
+    input: NanoPageInput,
+  ): Promise<{ tasks: NanoTask[]; nextCursor: NanoReadCursor | null }>;
   markLeased(id: string, claim: NanoClaim, leaseUntil: Date): Promise<NanoTask | null>;
   markDispatching(id: string, providerRequestKey: string, claim: NanoClaim): Promise<NanoTask | null>;
   markRunning(id: string, providerTaskId: string, claim: NanoClaim): Promise<NanoTask | null>;
@@ -607,6 +688,22 @@ export function createNanoCoordinator<TSchema extends Record<string, unknown>>(
         .where(and(eq(nanoTasks.id, taskId), eq(nanoTasks.productId, productId)))
         .limit(1);
       return row ? mapTask(row) : null;
+    },
+    async getReadable(taskId, scope) {
+      const [row] = await db.select(TASK_WITHOUT_INPUT).from(nanoTasks)
+        .where(and(eq(nanoTasks.id, taskId), nanoReadPredicate(db, productId, scope)))
+        .limit(1);
+      return row ? mapTask(row) : null;
+    },
+    async listReadable(scope, input) {
+      const rows = await readPage(db as NanoDb, nanoReadPredicate(db, productId, scope), input);
+      return mapPage(rows, input.limit);
+    },
+    async canRead(taskId, scope) {
+      const [row] = await db.select({ id: nanoTasks.id }).from(nanoTasks)
+        .where(and(eq(nanoTasks.id, taskId), nanoReadPredicate(db, productId, scope)))
+        .limit(1);
+      return Boolean(row);
     },
     listDispatchable: (now, limit) => repo.listDispatchable(now, limit),
     listStaged: (now, limit) => repo.listStaged(now, limit),

@@ -10,6 +10,9 @@ import {
 } from "@sunpcm/niu-feature-nano";
 import { InsufficientCreditsError } from "@sunpcm/niu-commerce";
 
+/** All authenticated task responses must be re-authorized on each request. */
+export const NANO_PRIVATE_READ_HEADERS = { "Cache-Control": "private, no-store" };
+
 interface NanoErrorEnvelope {
   status: number;
   code: string;
@@ -47,7 +50,7 @@ export function nanoErrorResponse(error: unknown): NextResponse {
   const { status, code, message } = classify(error);
   return NextResponse.json(
     { success: false, error: message, code },
-    { status },
+    { status, headers: NANO_PRIVATE_READ_HEADERS },
   );
 }
 
@@ -58,13 +61,20 @@ export function nanoErrorEnvelope(error: unknown): NanoErrorEnvelope {
 export function nanoDisabledResponse(): NextResponse {
   return NextResponse.json(
     { success: false, error: "Nano is disabled", code: "NANO_DISABLED" },
-    { status: 503 },
+    { status: 503, headers: NANO_PRIVATE_READ_HEADERS },
   );
 }
 
 export function nanoAuthRequiredResponse(): NextResponse {
   return NextResponse.json(
     { success: false, error: "Authentication required", code: "AUTH_REQUIRED" },
-    { status: 401 },
+    { status: 401, headers: NANO_PRIVATE_READ_HEADERS },
+  );
+}
+
+export function nanoTaskNotFoundResponse(): NextResponse {
+  return NextResponse.json(
+    { success: false, error: "Task not found", code: "NOT_FOUND" },
+    { status: 404, headers: NANO_PRIVATE_READ_HEADERS },
   );
 }

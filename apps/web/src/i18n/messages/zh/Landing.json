@@ -462,6 +462,7 @@
         "polling": "任务已受理，正在等待服务端状态……",
         "admitted": "任务已受理，正在等待结果。",
         "idempotentReplay": "幂等返回已有任务，未重复扣费。",
+        "cancelAcceptedWithoutResult": "取消操作已受理，当前无可读取的任务详情。",
         "canceled": "排队任务已取消。",
         "caseLoaded": "案例及参考图片已载入。",
         "caseNoImage": "案例提示词已载入；请上传参考图片后继续。",

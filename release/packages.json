@@ -41,6 +41,10 @@
     {
       "name": "@sunpcm/niu-utils",
       "path": "packages/utils"
+    },
+    {
+      "name": "@sunpcm/niu-runtime",
+      "path": "packages/runtime"
     }
   ]
 }

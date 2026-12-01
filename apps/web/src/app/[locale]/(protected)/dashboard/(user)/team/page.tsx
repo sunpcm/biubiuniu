@@ -25,11 +25,7 @@ import { TeamOnboarding } from "./TeamOnboarding";
 type Params = Promise<{ locale: string }>;
 type SearchParams = Promise<{ plan?: string; create?: string }>;
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Params;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Team" });
 
@@ -52,10 +48,7 @@ export default async function TeamPage({
     redirect("/login");
   }
 
-  const [workspace, { plan, create }] = await Promise.all([
-    getWorkspaceContext(),
-    searchParams,
-  ]);
+  const [workspace, { plan, create }] = await Promise.all([getWorkspaceContext(), searchParams]);
 
   // ?create=1 → unconditionally enter the create view (works even with
   // existing teams; organizationLimit is enforced by the server hook).
@@ -67,6 +60,7 @@ export default async function TeamPage({
 
   return (
     <TeamDashboard
+      key={`${workspace.organizationId}:${session.user.id}`}
       organizationId={workspace.organizationId}
       currentUserId={session.user.id}
       planId={plan ?? null}

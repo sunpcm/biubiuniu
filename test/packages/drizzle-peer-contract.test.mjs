@@ -38,3 +38,13 @@ test("db and persistence-pg share one frozen drizzle-orm peer range with the con
   assert.equal(app.dependencies?.["drizzle-orm"], "catalog:");
   assert.equal(db.peerDependencies["drizzle-orm"], pg.peerDependencies["drizzle-orm"]);
 });
+
+test("PG capability peers are optional and do not force Commerce/Nano onto Auth consumers", () => {
+  const pg = manifest("packages/persistence-pg/package.json");
+  for (const name of ["@sunpcm/niu-auth", "@sunpcm/niu-commerce", "@sunpcm/niu-feature-nano"]) {
+    assert.equal(pg.dependencies?.[name], undefined);
+    assert.equal(pg.peerDependencies[name], "^0.1.0-next.0");
+    assert.equal(pg.peerDependenciesMeta[name].optional, true);
+    assert.equal(pg.devDependencies[name], "workspace:*");
+  }
+});

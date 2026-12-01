@@ -30,6 +30,7 @@ import { PRICING_PATH } from "@/config/public-paths";
 import { getPlanName } from "@/config/pricing";
 import { Link as I18nLink, useRouter } from "@/i18n/routing";
 import { authClient } from "@/lib/auth/auth-client";
+import { classifyAuthUiFailure, type AuthUiFailure } from "@/lib/auth/ui-recovery";
 import { formatDate, formatNumber } from "@/lib/format";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -46,6 +47,67 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { TeamActivityCard } from "./TeamActivityCard";
 import { TeamMembersCard } from "./TeamMembersCard";
+
+// ----------------------------------------------------------------------------
+// Failure markers: a server action that resolves `{ success: false }` is a
+// definitive rejection (the server answered), unlike a transport failure where
+// the request never completed. The overview query tags the former so the UI can
+// fail closed instead of reusing stale sensitive data.
+// ----------------------------------------------------------------------------
+
+function markServerRejection(message: string): Error & { isServerRejection: true } {
+  const error = new Error(message) as Error & { isServerRejection: true };
+  error.isServerRejection = true;
+  return error;
+}
+
+function isServerRejection(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { isServerRejection?: boolean }).isServerRejection === true
+  );
+}
+
+function isRecoverableOrganizationFailure(failure: AuthUiFailure | null): boolean {
+  return (
+    failure?.kind === "transient" || failure?.kind === "rate_limited" || failure?.kind === "unknown"
+  );
+}
+
+function selectOrganizationFailure(failures: Array<AuthUiFailure | null>): AuthUiFailure | null {
+  for (const kind of ["session_expired", "forbidden", "rejected"] as const) {
+    const failure = failures.find((candidate) => candidate?.kind === kind);
+    if (failure) return failure;
+  }
+  return failures.find((failure) => failure !== null) ?? null;
+}
+
+function isAuthUiFailure(value: unknown): value is AuthUiFailure {
+  const kind =
+    typeof value === "object" && value !== null ? (value as { kind?: unknown }).kind : undefined;
+  return (
+    kind === "session_expired" ||
+    kind === "forbidden" ||
+    kind === "rate_limited" ||
+    kind === "rejected" ||
+    kind === "transient" ||
+    kind === "unknown"
+  );
+}
+
+function classifyMemberRefreshFailure(error: unknown): AuthUiFailure {
+  if (isAuthUiFailure(error)) return error;
+  if (isServerRejection(error)) {
+    return {
+      kind: "rejected",
+      status: null,
+      retryable: false,
+      requiresReauthentication: false,
+    };
+  }
+  return classifyAuthUiFailure(error);
+}
 
 // ----------------------------------------------------------------------------
 // Self-serve subscription management — the team subscription lives on the
@@ -101,8 +163,139 @@ export function TeamDashboard({
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const { data: activeOrg, refetch: refetchActiveOrg } = authClient.useActiveOrganization();
-  const { data: activeMember } = authClient.useActiveMember();
+  const {
+    data: activeOrg,
+    isPending: activeOrgPending,
+    error: activeOrgError,
+    refetch: refetchActiveOrg,
+  } = authClient.useActiveOrganization();
+  const {
+    data: activeMember,
+    isPending: activeMemberPending,
+    error: activeMemberError,
+    refetch: refetchActiveMember,
+  } = authClient.useActiveMember();
+  const activeOrganizationFailure = activeOrgError ? classifyAuthUiFailure(activeOrgError) : null;
+  const activeMemberFailure = activeMemberError ? classifyAuthUiFailure(activeMemberError) : null;
+  const scopeKey = `${organizationId}:${currentUserId}`;
+  const currentScopeKeyRef = useRef(scopeKey);
+  currentScopeKeyRef.current = scopeKey;
+  const refreshedMemberScopeRef = useRef<string | null>(null);
+  const [memberScopeSyncKey, setMemberScopeSyncKey] = useState<string | null>(null);
+  const memberScopeNeedsSync = refreshedMemberScopeRef.current !== scopeKey;
+  const memberScopeSyncing = memberScopeSyncKey === scopeKey;
+  // A hook error has no org/user metadata. Suppress it until the explicit
+  // current-scope member read has validated which workspace it belongs to.
+  const scopedActiveMemberFailure =
+    memberScopeNeedsSync || memberScopeSyncing ? null : activeMemberFailure;
+  const [memberReadFailure, setMemberReadFailure] = useState<{
+    organizationId: string;
+    currentUserId: string;
+    failure: AuthUiFailure;
+  } | null>(null);
+  const scopedMemberReadFailure =
+    memberReadFailure?.organizationId === organizationId &&
+    memberReadFailure.currentUserId === currentUserId
+      ? memberReadFailure.failure
+      : null;
+  const organizationFailure = selectOrganizationFailure([
+    activeOrganizationFailure,
+    scopedActiveMemberFailure,
+    scopedMemberReadFailure,
+  ]);
+  const [, setSnapshotRevision] = useState(0);
+
+  // Last-confirmed org/member snapshots: better-auth's useAuthQuery clears
+  // `data` to null on a refetch error, so a transient read failure would drop
+  // the members list. These refs keep the last successful read so the card can
+  // show stale (unrefreshed) data instead of unmounting or faking emptiness.
+  // The snapshot is scoped by organizationId + currentUserId so switching
+  // workspaces can never render one organization's members under another.
+  const lastActiveOrgRef = useRef<{
+    organizationId: string;
+    currentUserId: string;
+    data: typeof activeOrg;
+  } | null>(null);
+  const lastActiveMemberRef = useRef<{
+    organizationId: string;
+    currentUserId: string;
+    data: typeof activeMember;
+  } | null>(null);
+  // The snapshot must only accept data that actually belongs to this
+  // organization/user. During a workspace switch the hook may briefly still
+  // hold the previous organization's payload; tagging it with the new props
+  // would render org A's members under org B.
+  if (activeOrg && activeOrg.id === organizationId) {
+    lastActiveOrgRef.current = { organizationId, currentUserId, data: activeOrg };
+  }
+  if (
+    activeMember &&
+    activeMember.organizationId === organizationId &&
+    activeMember.userId === currentUserId
+  ) {
+    lastActiveMemberRef.current = { organizationId, currentUserId, data: activeMember };
+  }
+
+  // Better Auth's organization client notifies the active-organization query
+  // on set-active, but does not notify the active-member query. Refresh the
+  // current member through the public imperative API once per org/user scope,
+  // then use the public hook refetch only to synchronize its reactive state.
+  // Its promise resolves void even after an error, so the explicit data/error
+  // result remains the outcome authority.
+  useEffect(() => {
+    if (refreshedMemberScopeRef.current === scopeKey) return;
+    refreshedMemberScopeRef.current = scopeKey;
+    setMemberScopeSyncKey(scopeKey);
+
+    void (async () => {
+      try {
+        const memberRead = await authClient.organization.getActiveMember();
+        if (currentScopeKeyRef.current !== scopeKey) return;
+
+        const readFailure = memberRead.error
+          ? classifyAuthUiFailure(memberRead.error)
+          : !memberRead.data ||
+              memberRead.data.organizationId !== organizationId ||
+              memberRead.data.userId !== currentUserId
+            ? {
+                kind: "rejected" as const,
+                status: null,
+                retryable: false,
+                requiresReauthentication: false,
+              }
+            : null;
+        if (readFailure) {
+          setMemberReadFailure({
+            organizationId,
+            currentUserId,
+            failure: readFailure,
+          });
+          setMemberScopeSyncKey(null);
+          return;
+        }
+
+        lastActiveMemberRef.current = {
+          organizationId,
+          currentUserId,
+          data: memberRead.data,
+        };
+        setMemberReadFailure(null);
+        setSnapshotRevision((revision) => revision + 1);
+        await refetchActiveMember();
+        if (currentScopeKeyRef.current === scopeKey) {
+          setMemberScopeSyncKey(null);
+        }
+      } catch (error) {
+        if (currentScopeKeyRef.current !== scopeKey) return;
+        setMemberReadFailure({
+          organizationId,
+          currentUserId,
+          failure: classifyMemberRefreshFailure(error),
+        });
+        setMemberScopeSyncKey(null);
+      }
+    })();
+  }, [currentUserId, organizationId, refetchActiveMember, scopeKey]);
 
   // Failures MUST throw: swallowing errors and returning null would be cached
   // by react-query as successful data — no retry, skeleton spins forever.
@@ -111,16 +304,17 @@ export function TeamDashboard({
     data: overview,
     isLoading,
     isError,
+    error: overviewError,
     refetch,
   } = useQuery({
     queryKey: ["team-overview", organizationId],
     queryFn: async () => {
       const result = await getTeamOverview(organizationId);
       if (!result.success) {
-        throw new Error(result.error || "Failed to load team overview");
+        throw markServerRejection(result.error || "Failed to load team overview");
       }
       if (!result.data) {
-        throw new Error("Failed to load team overview");
+        throw markServerRejection("Failed to load team overview");
       }
       return result.data;
     },
@@ -129,18 +323,97 @@ export function TeamDashboard({
   // Manual refresh: the members card has two sources (activeOrg members/
   // invitations + overview seats/subscription); the page level adds the team
   // activity ledger on top (partial key match hits every page).
-  const refreshMembersData = () =>
-    Promise.all([
-      refetchActiveOrg(),
-      queryClient.invalidateQueries({
-        queryKey: ["team-overview", organizationId],
-      }),
-    ]);
+  const refreshMembersData = async () => {
+    try {
+      const [organizationRead, memberRead] = await Promise.all([
+        authClient.organization.getFullOrganization({
+          query: { organizationId },
+        }),
+        authClient.organization.getActiveMember(),
+        queryClient.refetchQueries(
+          {
+            queryKey: ["team-overview", organizationId],
+            type: "active",
+          },
+          { throwOnError: true },
+        ),
+      ]);
+
+      const organizationReadFailure = organizationRead.error
+        ? classifyAuthUiFailure(organizationRead.error)
+        : !organizationRead.data || organizationRead.data.id !== organizationId
+          ? {
+              kind: "rejected" as const,
+              status: null,
+              retryable: false,
+              requiresReauthentication: false,
+            }
+          : null;
+      const memberReadFailure = memberRead.error
+        ? classifyAuthUiFailure(memberRead.error)
+        : !memberRead.data ||
+            memberRead.data.organizationId !== organizationId ||
+            memberRead.data.userId !== currentUserId
+          ? {
+              kind: "rejected" as const,
+              status: null,
+              retryable: false,
+              requiresReauthentication: false,
+            }
+          : null;
+      const readFailure = selectOrganizationFailure([organizationReadFailure, memberReadFailure]);
+      if (readFailure) throw readFailure;
+
+      lastActiveOrgRef.current = {
+        organizationId,
+        currentUserId,
+        data: organizationRead.data,
+      };
+      lastActiveMemberRef.current = {
+        organizationId,
+        currentUserId,
+        data: memberRead.data,
+      };
+      setMemberReadFailure(null);
+      setSnapshotRevision((revision) => revision + 1);
+
+      // Public hook promises resolve void even on errors. These reads above are
+      // the refresh outcome authority; the hook refresh keeps automatic state
+      // synchronized without being treated as proof of success.
+      void refetchActiveOrg();
+      void refetchActiveMember();
+    } catch (error) {
+      setMemberReadFailure({
+        organizationId,
+        currentUserId,
+        failure: classifyMemberRefreshFailure(error),
+      });
+      throw error;
+    }
+  };
 
   const [refreshingAll, setRefreshingAll] = useState(false);
+  const [refreshFailure, setRefreshFailure] = useState<ReturnType<
+    typeof classifyAuthUiFailure
+  > | null>(null);
+  // Scoped by organizationId + userId: a self-leave confirmation for the
+  // *current* member must survive the expected null/FORBIDDEN reads after leave,
+  // but stale state must never mask a normal rejection in another workspace or
+  // under another identity.
+  const [confirmedSelfLeave, setConfirmedSelfLeave] = useState<{
+    organizationId: string;
+    currentUserId: string;
+  } | null>(null);
+  const [leaveActivationFailure, setLeaveActivationFailure] = useState<{
+    organizationId: string;
+    currentUserId: string;
+    failure: AuthUiFailure;
+  } | null>(null);
+  const [retryingLeaveActivation, setRetryingLeaveActivation] = useState(false);
   const handleRefreshAll = async () => {
     if (refreshingAll) return;
     setRefreshingAll(true);
+    setRefreshFailure(null);
     try {
       await Promise.all([
         refreshMembersData(),
@@ -148,8 +421,49 @@ export function TeamDashboard({
           queryKey: ["team-credit-history", organizationId],
         }),
       ]);
+    } catch (error) {
+      setRefreshFailure(classifyMemberRefreshFailure(error));
     } finally {
       setRefreshingAll(false);
+    }
+  };
+
+  const handleRetryLeaveActivation = async () => {
+    if (retryingLeaveActivation) return;
+    const pendingFailure =
+      leaveActivationFailure?.organizationId === organizationId &&
+      leaveActivationFailure.currentUserId === currentUserId
+        ? leaveActivationFailure
+        : null;
+    if (!pendingFailure) return;
+    if (pendingFailure.failure.kind === "session_expired") {
+      router.push("/login");
+      return;
+    }
+
+    setRetryingLeaveActivation(true);
+    try {
+      const { error } = await authClient.organization.setActive({
+        organizationId: null,
+      });
+      if (error) {
+        setLeaveActivationFailure({
+          organizationId,
+          currentUserId,
+          failure: classifyAuthUiFailure(error),
+        });
+        return;
+      }
+      setLeaveActivationFailure(null);
+      router.refresh();
+    } catch (error) {
+      setLeaveActivationFailure({
+        organizationId,
+        currentUserId,
+        failure: classifyAuthUiFailure(error),
+      });
+    } finally {
+      setRetryingLeaveActivation(false);
     }
   };
 
@@ -161,7 +475,15 @@ export function TeamDashboard({
   // ref survives the replace).
   const checkoutFired = useRef(false);
   useEffect(() => {
-    if (!planId || checkoutFired.current || !activeMember) return;
+    if (
+      !planId ||
+      checkoutFired.current ||
+      !activeMember ||
+      activeMember.organizationId !== organizationId ||
+      activeMember.userId !== currentUserId
+    ) {
+      return;
+    }
     checkoutFired.current = true;
     router.replace("/dashboard/team");
 
@@ -190,9 +512,142 @@ export function TeamDashboard({
         toast.error(t("page.checkout.failed"));
       }
     })();
-  }, [planId, activeMember, organizationId, router, t]);
+  }, [planId, activeMember, currentUserId, organizationId, router, t]);
 
-  if (isError) {
+  const overviewServerRejected = isServerRejection(overviewError);
+  const isRecoverableReadFailure = isRecoverableOrganizationFailure(organizationFailure);
+  const lastOrgSnapshot =
+    lastActiveOrgRef.current &&
+    lastActiveOrgRef.current.organizationId === organizationId &&
+    lastActiveOrgRef.current.currentUserId === currentUserId
+      ? lastActiveOrgRef.current.data
+      : null;
+  const lastMemberSnapshot =
+    lastActiveMemberRef.current &&
+    lastActiveMemberRef.current.organizationId === organizationId &&
+    lastActiveMemberRef.current.currentUserId === currentUserId
+      ? lastActiveMemberRef.current.data
+      : null;
+  const hasCompleteSnapshot = lastOrgSnapshot !== null && lastMemberSnapshot !== null;
+  // Effective scope-bound data: only accept the hook's live payload when it
+  // actually identifies this organization/user, otherwise fall back to the
+  // (already scope-checked) snapshot. Prevents a stale hook payload from being
+  // rendered after a workspace switch before the new query resolves.
+  const activeOrgForScope = activeOrg && activeOrg.id === organizationId ? activeOrg : null;
+  const activeMemberForScope =
+    activeMember &&
+    activeMember.organizationId === organizationId &&
+    activeMember.userId === currentUserId
+      ? activeMember
+      : null;
+  const useConfirmedSnapshots =
+    isRecoverableReadFailure || activeOrgPending || activeMemberPending || memberScopeSyncing;
+  const orgForRender = useConfirmedSnapshots
+    ? (activeOrgForScope ?? lastOrgSnapshot)
+    : activeOrgForScope;
+  const memberForRender = useConfirmedSnapshots
+    ? (activeMemberForScope ?? lastMemberSnapshot)
+    : activeMemberForScope;
+  const leaveConfirmed =
+    confirmedSelfLeave?.organizationId === organizationId &&
+    confirmedSelfLeave.currentUserId === currentUserId;
+  const scopedLeaveActivationFailure =
+    leaveConfirmed &&
+    leaveActivationFailure?.organizationId === organizationId &&
+    leaveActivationFailure.currentUserId === currentUserId
+      ? leaveActivationFailure.failure
+      : null;
+
+  // The expected membership loss after a confirmed self-leave can unmount the
+  // members card before set-active(null) reports failure. Keep this recovery
+  // outside that card, but render only for the exact current org/user scope and
+  // expose no team data, invitations, member controls, or leave retry.
+  if (scopedLeaveActivationFailure) {
+    const sessionExpired = scopedLeaveActivationFailure.kind === "session_expired";
+    const forbidden = scopedLeaveActivationFailure.kind === "forbidden";
+    const description = sessionExpired
+      ? t("page.recovery.sessionExpiredHint")
+      : forbidden
+        ? t("page.recovery.forbiddenHint")
+        : t("page.recovery.transientHint");
+    return (
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 px-4 text-center">
+        <div role="alert" aria-live="assertive">
+          <h2 className="font-semibold">
+            {sessionExpired
+              ? t("page.recovery.sessionExpired")
+              : forbidden
+                ? t("page.recovery.forbidden")
+                : t("page.members.leave.activationFailed")}
+          </h2>
+          <p className="text-muted-foreground mt-2 text-sm">{description}</p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={retryingLeaveActivation}
+          onClick={sessionExpired ? () => router.push("/login") : handleRetryLeaveActivation}
+        >
+          {sessionExpired
+            ? t("page.recovery.signInAgain")
+            : t("page.members.leave.retryActivation")}
+        </Button>
+      </div>
+    );
+  }
+
+  // Explicit server rejections fail closed. Transport failures (408/429/5xx or
+  // network) and unrecognized failures are recoverable: they keep a
+  // scope-matched confirmed snapshot below without claiming a refresh success.
+  // A self-leave confirmation is exempt because the expected membership loss
+  // is not a real permission rejection.
+  if (organizationFailure && !isRecoverableReadFailure) {
+    const isSelfLeaveFailure =
+      leaveConfirmed &&
+      (organizationFailure.kind === "forbidden" || organizationFailure.kind === "rejected");
+    if (!isSelfLeaveFailure) {
+      const sessionExpired = organizationFailure.kind === "session_expired";
+      const forbidden = organizationFailure.kind === "forbidden";
+      return (
+        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 px-4 text-center">
+          <div role="alert" aria-live="assertive">
+            <h2 className="font-semibold">
+              {sessionExpired
+                ? t("page.recovery.sessionExpired")
+                : forbidden
+                  ? t("page.recovery.forbidden")
+                  : t("page.loadError")}
+            </h2>
+            <p className="text-muted-foreground mt-2 text-sm">
+              {sessionExpired
+                ? t("page.recovery.sessionExpiredHint")
+                : forbidden
+                  ? t("page.recovery.forbiddenHint")
+                  : t("page.recovery.transientHint")}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={
+              sessionExpired
+                ? () => router.push("/login")
+                : () => {
+                    void refetchActiveOrg();
+                    void refetchActiveMember();
+                  }
+            }
+          >
+            {sessionExpired ? t("page.recovery.signInAgain") : t("page.retry")}
+          </Button>
+        </div>
+      );
+    }
+  }
+
+  // Overview: a server `success:false` is a definitive rejection and must fail
+  // closed; a transport error with no cached data cannot fake a success either.
+  if (isError && (!overview || overviewServerRejected)) {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
         <p className="text-muted-foreground text-sm">{t("page.loadError")}</p>
@@ -203,7 +658,50 @@ export function TeamDashboard({
     );
   }
 
-  if (isLoading || !overview) {
+  // A recoverable read failure on first load has no snapshot to preserve;
+  // showing an empty card would fake success, so surface the error instead.
+  if (isRecoverableReadFailure && !hasCompleteSnapshot) {
+    return (
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 px-4 text-center">
+        <div role="alert" aria-live="assertive">
+          <h2 className="font-semibold">{t("page.loadError")}</h2>
+          <p className="text-muted-foreground mt-2 text-sm">{t("page.recovery.transientHint")}</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={handleRefreshAll}>
+          {t("page.retry")}
+        </Button>
+      </div>
+    );
+  }
+
+  // A successful response with null/mismatched org or member data is not an
+  // empty team. Fail closed instead of rendering an authoritative-looking card.
+  if (
+    !isLoading &&
+    overview &&
+    !activeOrgPending &&
+    !activeMemberPending &&
+    !memberScopeSyncing &&
+    !organizationFailure &&
+    (!activeOrgForScope || !activeMemberForScope)
+  ) {
+    return (
+      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
+        <p className="text-muted-foreground text-sm">{t("page.loadError")}</p>
+        <Button variant="outline" size="sm" onClick={handleRefreshAll}>
+          {t("page.retry")}
+        </Button>
+      </div>
+    );
+  }
+
+  // A retry may set isPending=true and clear data/error. Keep rendering the
+  // scoped snapshot so confirmed mutation recovery state is never unmounted.
+  if (
+    isLoading ||
+    !overview ||
+    ((activeOrgPending || activeMemberPending || memberScopeSyncing) && !hasCompleteSnapshot)
+  ) {
     return (
       <div className="space-y-4">
         <div className="grid gap-4 lg:grid-cols-2">
@@ -242,6 +740,54 @@ export function TeamDashboard({
           <RefreshCw className={refreshingAll ? "size-4 animate-spin" : "size-4"} />
         </Button>
       </div>
+      {refreshFailure && (
+        <div role="alert" aria-live="assertive" className="rounded-md border p-3 text-sm">
+          <p className="font-medium">
+            {refreshFailure.kind === "session_expired"
+              ? t("page.recovery.sessionExpired")
+              : refreshFailure.kind === "forbidden"
+                ? t("page.recovery.forbidden")
+                : t("page.refreshFailed")}
+          </p>
+          <p className="text-muted-foreground mt-1">
+            {refreshFailure.kind === "session_expired"
+              ? t("page.recovery.sessionExpiredHint")
+              : refreshFailure.kind === "forbidden"
+                ? t("page.recovery.forbiddenHint")
+                : t("page.recovery.transientHint")}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={
+              refreshFailure.kind === "session_expired"
+                ? () => router.push("/login")
+                : handleRefreshAll
+            }
+          >
+            {refreshFailure.kind === "session_expired"
+              ? t("page.recovery.signInAgain")
+              : t("page.retry")}
+          </Button>
+        </div>
+      )}
+      {isRecoverableReadFailure && hasCompleteSnapshot && (
+        <div role="alert" aria-live="assertive" className="rounded-md border p-3 text-sm">
+          <p className="font-medium">{t("page.refreshFailed")}</p>
+          <p className="text-muted-foreground mt-1">{t("page.recovery.transientHint")}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={handleRefreshAll}
+          >
+            {t("page.retry")}
+          </Button>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Subscription card */}
         <Card className="gap-3 py-5">
@@ -346,19 +892,29 @@ export function TeamDashboard({
 
       {/* Members & seats card */}
       <TeamMembersCard
+        key={`${organizationId}:${currentUserId}`}
         organizationId={organizationId}
         currentUserId={currentUserId}
-        currentRole={activeMember?.role}
+        currentRole={memberForRender?.role}
         seats={overview.seats}
         hasTeamSubscription={overview.hasTeamSubscription}
-        members={activeOrg?.members ?? []}
-        invitations={activeOrg?.invitations ?? []}
-        onMutated={() =>
-          queryClient.invalidateQueries({
-            queryKey: ["team-overview", organizationId],
+        members={orgForRender?.members ?? []}
+        invitations={orgForRender?.invitations ?? []}
+        onMutated={refreshMembersData}
+        onRefresh={refreshMembersData}
+        onLeaveConfirmed={() =>
+          setConfirmedSelfLeave({
+            organizationId,
+            currentUserId,
           })
         }
-        onRefresh={refreshMembersData}
+        onLeaveActivationFailure={(failure) =>
+          setLeaveActivationFailure({
+            organizationId,
+            currentUserId,
+            failure,
+          })
+        }
       />
 
       {/* Team activity card */}

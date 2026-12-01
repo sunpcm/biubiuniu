@@ -1,4 +1,4 @@
-import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
+import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth/types";
 
 import type { AuthBillingPort, AuthPolicyStore } from "./policy-store.js";
 

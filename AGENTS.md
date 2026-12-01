@@ -1,10 +1,17 @@
 # Nexty 平台项目规则
 
-本文件适用于存放它的 Git 仓库及子目录。跨会话恢复开发时，先读
-[`HANDOFF.md`](HANDOFF.md)、[`TODO.md`](TODO.md)、
-[`docs/platform-architecture.md`](docs/platform-architecture.md)、
-[`docs/plans/2026-11-04-nexty-platform-migration.md`](docs/plans/2026-11-04-nexty-platform-migration.md)
-和 [`docs/agent-review-loop.md`](docs/agent-review-loop.md) 的当前状态。所有沟通和交付文档使用中文。
+本文件适用于存放它的 Git 仓库及子目录。所有沟通和交付文档使用中文。
+统一入口和信息归属规则见 [`README.md`](README.md)。三份核心文档按主题维护：
+[`产品与功能总览`](docs/product-overview.md)定义功能，
+[`技术架构`](docs/platform-architecture.md)解释设计与关键链路，
+[`TODO.md`](TODO.md)是唯一进度、问题单、验收与恢复位置总账。
+跨会话恢复时先读 TODO 当前停点；`HANDOFF.md` 只导航，`docs/archive/` 只作历史追溯。
+
+涉及测试或数据库时，按需读 [`docs/agent-review-loop.md`](docs/agent-review-loop.md)、
+[`docs/local-pg-tests.md`](docs/local-pg-tests.md) 与冻结的
+[`docs/migrations-canonical.md`](docs/migrations-canonical.md) 技术合同；它们不另行维护项目进度。
+后续功能定义回写产品总览，设计决定回写架构，任务拆卡和状态回写 TODO；不再新建平行状态表、摩擦清单或路线图。
+用户暂停后不得仅凭 TODO 优先级或历史授权自动恢复开发/Review。
 
 ## 工作边界
 
@@ -27,8 +34,8 @@
   然后停在 Review。只有任务明确要求时才编写冗长过程文档。
 - 用户已经明确且范围一致的授权持续有效；实施节点应按授权直接推进已有动作，不为同一范围重复
   请示。`push`、真实依赖调用、部署、生产迁移等与原授权不同的动作不自动随附，仍需当次具体授权。
-- 产品工作只做 [`TODO.md`](TODO.md) 和当次任务明确列出的事项，不顺手扩大范围。路线图中标注“先出设计说明
-  并经用户确认”的阶段，在确认之前不得开始实施。
+- 产品工作只做 [`TODO.md`](TODO.md) 和当次任务明确列出的事项，不顺手扩大范围。总账中标注“先出设计说明
+  并经用户确认”的阶段，在确认之前不得开始实施；设计回写架构，拆卡和确认状态回写 TODO。
 - 技能、模型、MCP、浏览器和其他工具路由以实际宿主能力和用户当次策略为准；不要假设云端会同步
   本机技能、模型别名、会话或 MCP，也不要为迁移文档编排尚未核实的云端能力。
 
@@ -45,5 +52,6 @@
   engineering 检查。源码变异期间不得并行运行同一工作树上的 build、typecheck 或其他读取检查。
 - 交付状态分项记录本地静态检查、本地测试、独立 Review、外部依赖、提交、push 和部署。历史报告、
   mock、合成 fixture、skip 和未执行项都不能提升为当前源码或线上整体通过。
-- 构建默认 4 GiB OOM 仍是待办；临时 8 GiB 通过不表示默认内存问题已修复。Google 字体构建下载
-  依赖、安装和根测试的网络需求在实际执行前核实，不能自动发起真实业务调用。
+- 默认 `build` / `analyze` 保持官方 Webpack，不静默切换构建器或硬编码扩堆。
+  最新构建/测试结果仅记录到 TODO；冷构建必须区分探针实验、局部编译和完整退出，
+  heapLimit 不是整机内存需求。外部网络需求执行前核实，不自动发起真实调用。

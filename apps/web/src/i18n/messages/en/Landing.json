@@ -462,6 +462,7 @@
         "polling": "Task accepted. Waiting for the server state...",
         "admitted": "Task accepted. Waiting for the result.",
         "idempotentReplay": "Existing task returned by idempotency; no extra charge.",
+        "cancelAcceptedWithoutResult": "Cancellation accepted; task details are not readable.",
         "canceled": "The queued task was canceled.",
         "caseLoaded": "Case loaded with its reference image.",
         "caseNoImage": "Case prompt loaded; upload a reference image to continue.",

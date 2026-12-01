@@ -36,3 +36,8 @@ export async function resolveNanoPrincipal(): Promise<NanoPrincipal | null> {
     subject: { userId: ctx.userId, organizationId: null },
   };
 }
+
+/** Read scope uses the current workspace; the PG statement resolves team role and actor. */
+export function nanoReadScope(principal: NanoPrincipal) {
+  return { userId: principal.userId, organizationId: principal.organizationId };
+}

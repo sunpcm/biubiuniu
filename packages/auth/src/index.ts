@@ -1,7 +1,11 @@
-export { createAuth, DEVICE_SIGNAL_COOKIE_NAME } from "./factory.js";
+export { createAuth, assertAuthConfiguration, DEVICE_SIGNAL_COOKIE_NAME } from "./factory.js";
 export type { AuthInstance, AuthOptions, AuthPlugins } from "./factory.js";
 
-export { isBanActive, BANNED_USER_ALLOWED_PATHS, BANNED_USER_READ_ONLY_PATHS } from "./ban-policy.js";
+export {
+  isBanActive,
+  BANNED_USER_ALLOWED_PATHS,
+  BANNED_USER_READ_ONLY_PATHS,
+} from "./ban-policy.js";
 export { isAdminUserRole, isSuperAdminUserRole } from "./permissions.js";
 export { ADMIN_DISABLED_PATHS } from "./disabled-paths.js";
 export {
@@ -21,10 +25,7 @@ export type {
   WorkspaceContext,
 } from "./guards.js";
 export { createGrantSignupRewards } from "./signup-rewards.js";
-export type {
-  SignupGiftDecision,
-  SignupRewardsDeps,
-} from "./signup-rewards.js";
+export type { SignupGiftDecision, SignupRewardsDeps } from "./signup-rewards.js";
 
 export { createStaticBillingPort } from "./policy-store.js";
 export type {

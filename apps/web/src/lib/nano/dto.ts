@@ -131,6 +131,7 @@ export function toPublicTaskListItem(task: NanoTask): NanoPublicTaskListItem {
 interface ListCursor {
   createdAt: Date;
   id: string;
+  createdAtExact?: string;
 }
 
 export function encodeCursor(cursor: ListCursor): string {
@@ -145,7 +146,7 @@ export function decodeCursor(value: string): ListCursor | null {
     if (typeof parsed !== "object" || parsed === null) {
       return null;
     }
-    const { createdAt: createdAtValue, id } = parsed as Record<string, unknown>;
+    const { createdAt: createdAtValue, id, createdAtExact } = parsed as Record<string, unknown>;
     if (
       typeof createdAtValue !== "string" ||
       typeof id !== "string" ||
@@ -159,6 +160,14 @@ export function decodeCursor(value: string): ListCursor | null {
       createdAt.toISOString() !== createdAtValue
     ) {
       return null;
+    }
+    if (createdAtExact !== undefined) {
+      if (
+        typeof createdAtExact !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(createdAtExact) ||
+        createdAtExact.slice(0, 23) + "Z" !== createdAtValue
+      ) return null;
+      return { createdAt, id, createdAtExact };
     }
     return { createdAt, id };
   } catch {

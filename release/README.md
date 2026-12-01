@@ -1,23 +1,90 @@
-# 发布清单与许可边界
+# 本地发布工具与许可说明
 
-`packages.json` 按包名排序列出当前工作树中 10 个 `@sunpcm`、非 `private` 的包及其仓库相对目录。清单故意不保存版本、依赖、peer 范围和其他随实现变化的字段；选择发布批次时，以当时各包的 `package.json` 为准，并逐项检查实际 manifest 与打包产物。
+本页只维护工具接口和固定约束。包职责与发布链路见[架构](../docs/platform-architecture.md#产物消费发布与版本回退)；
+阶段进度、待办/授权条件与验收结论只见 [TODO](../TODO.md)。原来的两份发布说明已合并到本页。
 
-## 清单的作用与限制
+## 准入、产物与许可
 
-此清单只界定**可以进入本地打包检查**的包集合。它不授权向任何 registry 对外发布，不表示已生成或核验 tarball，不表示 P5 私有发布或独立消费项目验收通过，也不构成对包可见性、scope 所有权、上传凭据或消费者读取权限的确认。按计划 §8.3–8.5 / P5，打包检查之后仍有本地隔离消费、私有预览回读、跨仓库消费与稳定发布等独立门槛。
+机器准入集合是 [packages.json](packages.json)，每次从实际 package.json/exports 展开所选依赖闭包，
+这里不重复维护包名单/数量/版本。根、app、fixtures/templates、内部 Mail 与非准入配置包必须私有。
+allowlist 仅允许本地打包检查，不授权上传，也不证明消费者有读取权限。
 
-列入清单也不改写包的许可。当前 manifest 中 `license` 字段既有 `ISC` 也有 `UNLICENSED`；部分包的 `files` 还包含 `NOTICE`。迁移计划 §8.3 明确要求发布前确认上游模板与案例素材的复用及再分发范围，不能把生成器留下的 `ISC` 自动当作所有迁入内容的许可，不能把 `license: UNLICENSED` 改成 `ISC`，也不能通过改写或删除 `NOTICE` 将其变成 `ISC`。真实私有权限与再分发许可仍待确认，未确认前不能据此推进真实发布。
+保留原有 `ISC`/`UNLICENSED`/NOTICE，发布前核实上游模板与案例素材再分发范围；不能把生成器 ISC
+当作所有迁入资产许可，不能删 NOTICE 或改 license 洗去来源。产品环境/域名/价格/模型/素材、真实
+`.env`/凭据、数据/备份、缓存/日志和测试数据库不能进入包。
 
-## 兼容集合与依赖闭包
+工具只消费已审 tarball，不自行 build/pack/prepublish。最终产物不能残留未解析的
+`catalog:`/`workspace:`/`link:` 或越界 file 引用，消费者不挂平台源码或跨仓 alias。
+内部依赖、optional peer、数据库 profile 与兼容范围分别检查；选最小 profile 不自动裁剪 npm 安装图。
 
-9 个业务包与可独立发布的 `@sunpcm/niu-prettier-config` 当前版本均为 `0.1.0-next.0`，但可以选择不同的兼容集合和发布批次，不要求所有包一直同版本或同时发布。每次选择批次都要从所选包当前 manifest 展开内部依赖闭包，确认闭包中的 `@sunpcm` 包都进入同一批或有已验证的兼容版本，并核对 peer 范围、数据库兼容区间与产物完整性。`@sunpcm/niu-persistence-pg` 声明了对 Auth、Commerce、Contracts、Feature Nano 的内部依赖，而 Feature Nano 又依赖 Commerce；这是检查闭包时必须遵循的现有事实。
+## 执行环境与网络边界
 
-数据库合同版本来自实现中的 `DATABASE_CONTRACT_VERSION`，当前为 `1`。canonical SQL journal 的条目数不是合同版本号；发布记录中的数据库兼容范围需与该实现及实际迁移 profile 一起核对，不能用条目数替代。
+Node `24.15.0`、pnpm `10.26.0`；publish/promote 还检查 npm 主版本至少 11。
+CLI 使用根依赖的 semver，不声称零第三方工具依赖。
 
-## 排除与打包内容
+`--registry` 只接受 `http://127.0.0.1:<port>` 或 `http://[::1]:<port>`，拒绝 localhost、https、
+userinfo、额外 path/query/fragment、跨 origin tarball 与 redirect。npm 子进程使用最小环境、
+`--ignore-scripts`、隔离的 0600 npmrc/cache 和 request guard，不继承任意 NODE_OPTIONS。
+父进程回读同样限定 origin/redirect。CLI 不是远端生产发布入口。
 
-根仓库、`apps/*`、Mail、配置目录中不属于 `@sunpcm` 的包、fixtures 与 templates 都不在此清单内。初版盘点发现 `packages/mail` 和 4 个 `@niu` 内部配置包（eslint、postcss、tailwind、tsconfig）缺少 `private: true`，该原始发现保留在初版 `report.md`。本次返工已按计划 §8.3 为这 5 个内部包补齐 `private: true`，并让既有工程测试读取本清单检查所有实际 workspace 非 allowlist 内部包必须私有；root 与 `apps/*`、`fixtures/*`、`templates/*` 的明确私有要求仍独立保留，清单不能豁免它们。后续发布仍须按本清单逐名准入，避免用工作区通配符批量选择。每个包的 `files` allowlist 与固定 registry、所有者、版本及目标 URL 仍需在发布作业时逐项核对。
+认证参数仅限自有 loopback 的合成凭据；argv 参数仍可能进入进程列表/历史，不能放真实 secret。
+stock Verdaccio 7.0.2 的默认 JWT API 模式下，publish/whoami 需要服务端签发 Bearer token；
+直接 Basic publish 或用明文密码代替 token 不成立。CLI 无 login 子命令，登录由受控 fixture 完成。
+真实 registry 准入和凭据注入按总账 REG-01 另行处理。
 
-产品配置、品牌与定价、模型 ID、域名、案例素材、真实 `.env`、凭据、缓存、日志、数据备份和开发测试数据库不得进入包。必要的迁移资源、文档和来源声明才可随包保留。计划 §8.1 要求检查最终 manifest 中没有 `catalog:`、`workspace:`、`link:`、仓库外 `file:` 等未解析引用，且消费者不依赖工作区源码路径、symlink 或跨仓库 alias。
+本地命令的 registry 参数保持 loopback-only，不能通过配置指向远端。真实 registry 发布需要独立的
+受控入口、读写凭据引用与回读合同；它不是本 CLI 的放宽开关，也不在本页预置远端命令。两边的共同
+输入只应是已经审核并完成 manifest 绑定的 tarball，具体条件与状态归 TODO 的 REG-01。
 
-本清单是静态边界文档，不定义发布命令；后续流水线须按本清单逐名核对实际磁盘 manifest 及计划中的发布门禁，不能把清单本身当成唯一事实来源。
+## 命令接口
+
+先固定源码/WIP、审核实际 tgz 和证据，再使用：
+
+```bash
+node scripts/release/cli.mjs --help
+node scripts/release/cli.mjs inspect <preview.tgz> --json
+node scripts/release/cli.mjs manifest \
+  --artifact <package-name>=<preview.tgz> \
+  --source-commit <40-hex-sha> --channel preview --out <preview-manifest.json>
+node scripts/release/cli.mjs prepare-stable <preview.tgz> \
+  --version <stable-semver> \
+  --internal-versions '{"<package-name>":"<stable-semver>"}' --out <stable.tgz>
+node scripts/release/cli.mjs publish-local <candidate-manifest.json> \
+  --registry http://127.0.0.1:<port> --tag candidate --receipts <receipts.json>
+node scripts/release/cli.mjs verify-local <candidate-manifest.json> \
+  --registry http://127.0.0.1:<port> --receipts <receipts.json> --json
+node scripts/release/cli.mjs promote-local <candidate-manifest.json> \
+  --registry http://127.0.0.1:<port> --receipts <receipts.json> --gate <gate.json> \
+  --stable-manifest <stable-manifest.json> --tag stable
+```
+
+上面是参数位置示例，不是已生成产物或已授权执行的回执。每个入选包各给一条 `--artifact`，
+`--allowlist` 可覆盖默认机器清单，但不能借此扩大当次授权。
+
+- **inspect**：检查身份/版本、tar 成员/路径、exports、依赖协议和禁止的产品配置。
+- **manifest**：确定性 manifestHash/payloadHash、sha256/SRI、sourceCommit、数据库合同与依赖闭包。
+  dirty 源码需另绑定文件 hash，sourceCommit 不能冒充未提交内容。
+- **prepare-stable**：只改产物版本和内部精确依赖，不重新构建，不覆盖输入/既有输出；peer 不兼容即失败。
+  对 stable tgz 重新 inspect/manifest/Gate，不复用 preview 证据。
+- **publish-local**：只允许 candidate/next，保护 latest/stable；副作用前保存 baseline/pending receipts，
+  回读一致后记完成。重试依据原 receipts 与实际 registry，不用当前 tag 重新发明 baseline。
+- **verify-local**：固定按 candidate 检查版本/tag/integrity/latest。走稳定提升要完整 receipts；
+  `next` 发布不能当作等价 candidate 提升输入。
+- **promote-local**：要求稳定 SemVer、candidate receipts 与实际 Gate；逐包更新 stable 并回读。
+  多包 dist-tag 非事务，中途失败为 incomplete，不能声称整体回滚。
+
+成功提升后才原子写 stable manifest，已有文件可保存到 `.previous`；该文件只是上次本地 manifest，
+不是 registry 多版本回滚点，也不保证它与新 manifest 的写入构成同一事务。
+
+## Gate 与数据库绑定
+
+必需 ID 以 [promote.mjs](../scripts/release/lib/promote.mjs) 的实现为准：
+profile 为 `minimal`、`auth`、`auth_credits`、`nano_payments`；runtime 为 `node`、`vite`、`next`。
+每项必须匹配同一 manifestHash/payloadHash，真实结果 passed/exit0，非空执行命令，
+逐包 version/payloadHash/sha256 与 evidence 字节哈希一致；每个入选包至少有真实消费/内容证据覆盖。
+占位 JSON、空 evidence、旧 manifest、错 hash、失败 check 或缺 ID 都不能通过。
+工具检查绑定/结构，执行真实性仍由真实运行与独立核验负责。
+
+数据库合同来自实现的 DATABASE_CONTRACT_VERSION，不是 SQL journal 条数。兼容区间、profile/module
+version/checksum 必须与消费者一致；只读启动检查不代替显式迁移，没有自动 down migration。
+真实发布、私有权限、供应商、SSO 和存量数据的进度都只回写总账，不能从本地工具可用推导外部已通过。

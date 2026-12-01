@@ -95,7 +95,9 @@
       "title": "累計統計",
       "orders": "注文数",
       "netRevenue": "純収益",
-      "creditsConsumed": "累計消費クレジット"
+      "noSettledOrders": "決済済みの注文なし",
+      "creditsConsumed": "累計消費クレジット",
+      "creditsConsumedHint": "消費後に返還されたクレジットも含みます。"
     },
     "tabs": {
       "credits": "クレジット履歴",

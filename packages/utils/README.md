@@ -1,5 +1,7 @@
 # @sunpcm/niu-utils
 
+本页只维护接口/使用说明；功能定义、架构与进度分别见 [README 统一导航](../../README.md)，不在这里维护验收结论。
+
 Framework-free formatting helpers for the Nexty platform. The package ships
 ESM JavaScript and `.d.ts` files for Node 24, has no runtime dependencies, and
 its root import reads no environment variables, opens no connections, and has
@@ -18,12 +20,7 @@ TypeScript configuration. The `src` TypeScript file is not a public entry.
 ## API
 
 ```ts
-import {
-  formatBytes,
-  formatCurrency,
-  formatValue,
-  kebabToPascalCase,
-} from "@sunpcm/niu-utils";
+import { formatBytes, formatCurrency, formatValue, kebabToPascalCase } from "@sunpcm/niu-utils";
 ```
 
 ### `kebabToPascalCase(str: string): string`

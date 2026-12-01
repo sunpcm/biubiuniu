@@ -1,5 +1,7 @@
 # @sunpcm/niu-next
 
+本页只维护接口/使用说明；功能定义、架构与进度分别见 [README 统一导航](../../README.md)，不在这里维护验收结论。
+
 Next.js server/client adapters for `@sunpcm/niu-auth`. The server entry wires
 `nextCookies`, `next/headers`, `next/navigation` and `React.cache`; all permission
 decisions remain in `@sunpcm/niu-auth` (fresh state every call).

@@ -159,8 +159,8 @@ export interface NanoTaskRepository {
   listStaged(now: Date, limit: number): Promise<NanoTask[]>;
   listBySubject(
     subjectKey: string,
-    input: { cursor: { createdAt: Date; id: string } | null; limit: number },
-  ): Promise<{ tasks: NanoTask[]; nextCursor: { createdAt: Date; id: string } | null }>;
+    input: { cursor: { createdAt: Date; id: string; createdAtExact?: string } | null; limit: number },
+  ): Promise<{ tasks: NanoTask[]; nextCursor: { createdAt: Date; id: string; createdAtExact?: string } | null }>;
   markLeased(id: string, claim: NanoClaim, leaseUntil: Date): Promise<NanoTask | null>;
   markDispatching(id: string, providerRequestKey: string, claim: NanoClaim): Promise<NanoTask | null>;
   markRunning(id: string, providerTaskId: string, claim: NanoClaim): Promise<NanoTask | null>;

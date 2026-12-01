@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { NanoInvalidInputError } from "@sunpcm/niu-feature-nano";
 import { getNanoRuntime } from "@/composition/nano";
-import { nanoAuthRequiredResponse, nanoDisabledResponse, nanoErrorResponse } from "./errors";
-import { resolveNanoPrincipal } from "./identity";
+import { NANO_PRIVATE_READ_HEADERS, nanoAuthRequiredResponse, nanoDisabledResponse, nanoErrorResponse, nanoTaskNotFoundResponse } from "./errors";
+import { nanoReadScope, resolveNanoPrincipal } from "./identity";
 import { nanoContentSummary } from "./summary";
 import { validateAdmitBody } from "./validate";
 
@@ -64,6 +64,12 @@ export async function admitNanoTask(
       },
     });
 
+    // Team idempotency remains subject-scoped. A replay does not confer
+    // permission to read the original task metadata.
+    if (!result.created && !(await runtime.coordinator.canRead(result.task.id, nanoReadScope(principal)))) {
+      return nanoTaskNotFoundResponse();
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -74,7 +80,7 @@ export async function admitNanoTask(
           cost: result.task.cost,
         },
       },
-      { status: result.created ? 202 : 200 },
+      { status: result.created ? 202 : 200, headers: NANO_PRIVATE_READ_HEADERS },
     );
   } catch (error) {
     return nanoErrorResponse(error);

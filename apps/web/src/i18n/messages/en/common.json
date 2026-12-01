@@ -7,6 +7,20 @@
   "Login": {
     "title": "Welcome back",
     "description": "Sign in with the following methods",
+    "Recovery": {
+      "accountMenu": "Account menu for {name}",
+      "checkingSession": "Checking your session",
+      "redirecting": "Opening your account",
+      "sessionCheckFailedTitle": "Could not check your session",
+      "sessionCheckFailedDescription": "The current sign-in state could not be confirmed. Check your connection, then recheck or try again.",
+      "sessionExpiredTitle": "Your session has expired",
+      "sessionExpiredDescription": "Sign in again to continue with this account.",
+      "signOutFailed": "Could not confirm whether you signed out",
+      "retryDescription": "The sign-out result could not be confirmed. Recheck or retry; the page refreshes only after the server confirms success.",
+      "retry": "Try again",
+      "recheck": "Check again",
+      "signInAgain": "Sign in again"
+    },
     "Toast": {
       "rateLimitTitle": "Too many requests",
       "rateLimitDescription": "Please wait a moment before trying again.",
@@ -32,6 +46,10 @@
       "Github": {
         "errorTitle": "Error",
         "errorDescription": "Failed to sign in with Github. Please try again."
+      },
+      "Captcha": {
+        "errorTitle": "Verification failed",
+        "errorDescription": "Please retry the verification. Refresh the page if it keeps failing."
       }
     },
     "signInMethods": {
@@ -45,7 +63,9 @@
       "verifyOTP": "Verify Code",
       "resendOTP": "Didn't receive the code? Resend",
       "backToEmail": "Back",
-      "otpSentTo": "We sent a verification code to"
+      "otpSentTo": "We sent a verification code to",
+      "emailLabel": "Email address",
+      "lastUsed": "Last used"
     },
     "Button": {
       "signIn": "Sign In",
@@ -346,6 +366,9 @@
     "switchTo": "Switch to"
   },
   "Header": {
+    "openMenu": "Open navigation menu",
+    "language": "Language",
+    "theme": "Theme",
     "links": [
       {
         "name": "Nano Banana",
@@ -380,6 +403,7 @@
     "Newsletter": {
       "title": "Subscribe to our newsletter",
       "description": "Stay up to date with our latest news.",
+      "emailLabel": "Newsletter email address",
       "subscribe": {
         "invalidEmail": "Please enter a valid email address",
         "defaultErrorMessage": "Subscription failed. Please try again later",

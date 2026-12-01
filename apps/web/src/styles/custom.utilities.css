@@ -1,5 +1,3 @@
-@import 'tailwindcss';
-
 @theme inline {
   /* ---------------------------------------------------------------- */
   /*  Brand face: --font-pacifico is injected by app/fonts.ts via      */

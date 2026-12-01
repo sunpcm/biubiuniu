@@ -47,6 +47,12 @@ const nextConfig = {
   serverExternalPackages: ["pino", "pino-pretty", "pino-roll", "thread-stream"],
   // Keep the incoming proxy origin so next-intl's absolute rewrites remain parseable.
   skipProxyUrlNormalize: true,
+  webpack(config, { dev }) {
+    // Production filesystem cache retains source/map objects across compiler stages.
+    // Keep development caching; cold production builds trade cache reuse for heap headroom.
+    if (!dev) config.cache = false;
+    return config;
+  },
 };
 
 const withBundleAnalyzerWrapper = withBundleAnalyzer({

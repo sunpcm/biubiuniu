@@ -1,0 +1,537 @@
+diff --git a/column-builder.d.ts b/column-builder.d.ts
+index 07dfef9..c3b77f4 100644
+--- a/column-builder.d.ts
++++ b/column-builder.d.ts
+@@ -1,11 +1,12 @@
+ import { entityKind } from "./entity.js";
+ import type { Column } from "./column.js";
+-import type { GelColumn, GelExtraConfigColumn } from "./gel-core/index.js";
+-import type { MySqlColumn } from "./mysql-core/index.js";
+-import type { ExtraConfigColumn, PgColumn, PgSequenceOptions } from "./pg-core/index.js";
+-import type { SingleStoreColumn } from "./singlestore-core/index.js";
++import type { GelColumn, GelExtraConfigColumn } from "./gel-core/column-types.js";
++import type { MySqlColumn } from "./mysql-core/columns/common.js";
++import type { ExtraConfigColumn, PgColumn } from "./pg-core/columns/common.js";
++import type { PgSequenceOptions } from "./pg-core/sequence.js";
++import type { SingleStoreColumn } from "./singlestore-core/column-types.js";
+ import type { SQL } from "./sql/sql.js";
+-import type { SQLiteColumn } from "./sqlite-core/index.js";
++import type { SQLiteColumn } from "./sqlite-core/columns/common.js";
+ import type { Assume, Simplify } from "./utils.js";
+ export type ColumnDataType = 'string' | 'number' | 'boolean' | 'array' | 'json' | 'date' | 'bigint' | 'custom' | 'buffer' | 'dateDuration' | 'duration' | 'relDuration' | 'localTime' | 'localDate' | 'localDateTime';
+ export type Dialect = 'pg' | 'mysql' | 'sqlite' | 'singlestore' | 'common' | 'gel';
+diff --git a/gel-core/column-types.d.ts b/gel-core/column-types.d.ts
+new file mode 100644
+index 0000000..f77b394
+--- /dev/null
++++ b/gel-core/column-types.d.ts
+@@ -0,0 +1,69 @@
++import { entityKind } from "../entity.js";
++import type { ColumnBaseConfig } from "../column.js";
++import { Column } from "../column.js";
++import type { ColumnBuilderRuntimeConfig, ColumnDataType } from "../column-builder.js";
++import { Table, type TableConfig as TableConfigBase, type UpdateTableConfig } from "../table.js";
++import type { Update } from "../utils.js";
++import type { GelIndexOpClass } from "./index-types.js";
++export type TableConfig = TableConfigBase<GelColumn>;
++export declare class GelTable<T extends TableConfig = TableConfig> extends Table<T> {
++    static readonly [entityKind]: string;
++}
++export type AnyGelTable<TPartial extends Partial<TableConfig> = {}> = GelTable<UpdateTableConfig<TableConfig, TPartial>>;
++export type GelTableWithColumns<T extends TableConfig> = GelTable<T> & {
++    [Key in keyof T['columns']]: T['columns'][Key];
++} & {
++    enableRLS: () => Omit<GelTableWithColumns<T>, 'enableRLS'>;
++};
++export declare abstract class GelColumn<T extends ColumnBaseConfig<ColumnDataType, string> = ColumnBaseConfig<ColumnDataType, string>, TRuntimeConfig extends object = {}, TTypeConfig extends object = {}> extends Column<T, TRuntimeConfig, TTypeConfig & {
++    dialect: 'gel';
++}> {
++    readonly table: GelTable;
++    static readonly [entityKind]: string;
++    constructor(table: GelTable, config: ColumnBuilderRuntimeConfig<T['data'], TRuntimeConfig>);
++}
++export type IndexedExtraConfigType = {
++    order?: 'asc' | 'desc';
++    nulls?: 'first' | 'last';
++    opClass?: string;
++};
++export declare class GelExtraConfigColumn<T extends ColumnBaseConfig<ColumnDataType, string> = ColumnBaseConfig<ColumnDataType, string>> extends GelColumn<T, IndexedExtraConfigType> {
++    static readonly [entityKind]: string;
++    getSQLType(): string;
++    indexConfig: IndexedExtraConfigType;
++    defaultConfig: IndexedExtraConfigType;
++    asc(): Omit<this, 'asc' | 'desc'>;
++    desc(): Omit<this, 'asc' | 'desc'>;
++    nullsFirst(): Omit<this, 'nullsFirst' | 'nullsLast'>;
++    nullsLast(): Omit<this, 'nullsFirst' | 'nullsLast'>;
++    /**
++     * ### PostgreSQL documentation quote
++     *
++     * > An operator class with optional parameters can be specified for each column of an index.
++     * The operator class identifies the operators to be used for each column in the index.
++     * For example, a B-tree index on four-byte integers would use the int4_ops class;
++     * this operator class includes comparison functions for different data types in the index.
++     * In practice the default operator class for the column's data type is usually sufficient.
++     * The main point of operator classes is that for some data types, there could be more than one meaningful ordering.
++     * For example, we might choose to use a complex data type with more than one meaningful ordering. We could choose the ordering based on complex numbers.
++     * More information about operator classes check:
++     *
++     * ### Useful links
++     * https://www.postgresql.org/docs/current/sql-createindex.html
++     *
++     * https://www.postgresql.org/docs/current/indexes-opclass.html
++     *
++     * https://www.postgresql.org/docs/current/xindex.html
++     *
++     * ### Additional types
++     * If you have the `Gel_vector` extension installed in your database, you can use the
++     * `vector_l2_ops`, `vector_ip_ops`, `vector_cosine_ops`, `vector_l1_ops`, `bit_hamming_ops`, `bit_jaccard_ops`, `halfvec_l2_ops`, `sparsevec_l2_ops` options, which are predefined types.
++     *
++     * **You can always specify any string you want for the operator class, in case Drizzle doesn't have it natively in its types**
++     *
++     * @param opClass
++     * @returns
++     */
++    op(opClass: GelIndexOpClass): Omit<this, 'op'>;
++}
++export type AnyGelColumn<TPartial extends Partial<ColumnBaseConfig<ColumnDataType, string>> = {}> = GelColumn<Required<Update<ColumnBaseConfig<ColumnDataType, string>, TPartial>>>;
+diff --git a/gel-core/columns/common.d.ts b/gel-core/columns/common.d.ts
+index ce848e3..b1640d1 100644
+--- a/gel-core/columns/common.d.ts
++++ b/gel-core/columns/common.d.ts
+@@ -1,13 +1,14 @@
+-import type { ColumnBuilderBase, ColumnBuilderBaseConfig, ColumnBuilderExtraConfig, ColumnBuilderRuntimeConfig, ColumnDataType, HasGenerated } from "../../column-builder.js";
++import type { ColumnBuilderBase, ColumnBuilderBaseConfig, ColumnBuilderExtraConfig, ColumnDataType, HasGenerated } from "../../column-builder.js";
+ import { ColumnBuilder } from "../../column-builder.js";
++import type { AnyGelTable, GelColumn, IndexedExtraConfigType } from "../column-types.js";
++export { GelColumn, GelExtraConfigColumn } from "../column-types.js";
++export type { AnyGelColumn, IndexedExtraConfigType } from "../column-types.js";
+ import type { ColumnBaseConfig } from "../../column.js";
+ import { Column } from "../../column.js";
+ import { entityKind } from "../../entity.js";
+-import type { Simplify, Update } from "../../utils.js";
++import type { Simplify } from "../../utils.js";
+ import type { UpdateDeleteAction } from "../foreign-keys.js";
+-import type { AnyGelTable, GelTable } from "../table.js";
+ import type { SQL } from "../../sql/sql.js";
+-import type { GelIndexOpClass } from "../indexes.js";
+ export interface ReferenceConfig {
+     ref: () => GelColumn;
+     actions: {
+@@ -50,58 +51,6 @@ export declare abstract class GelColumnBuilder<T extends ColumnBuilderBaseConfig
+         type: 'always';
+     }>;
+ }
+-export declare abstract class GelColumn<T extends ColumnBaseConfig<ColumnDataType, string> = ColumnBaseConfig<ColumnDataType, string>, TRuntimeConfig extends object = {}, TTypeConfig extends object = {}> extends Column<T, TRuntimeConfig, TTypeConfig & {
+-    dialect: 'gel';
+-}> {
+-    readonly table: GelTable;
+-    static readonly [entityKind]: string;
+-    constructor(table: GelTable, config: ColumnBuilderRuntimeConfig<T['data'], TRuntimeConfig>);
+-}
+-export type IndexedExtraConfigType = {
+-    order?: 'asc' | 'desc';
+-    nulls?: 'first' | 'last';
+-    opClass?: string;
+-};
+-export declare class GelExtraConfigColumn<T extends ColumnBaseConfig<ColumnDataType, string> = ColumnBaseConfig<ColumnDataType, string>> extends GelColumn<T, IndexedExtraConfigType> {
+-    static readonly [entityKind]: string;
+-    getSQLType(): string;
+-    indexConfig: IndexedExtraConfigType;
+-    defaultConfig: IndexedExtraConfigType;
+-    asc(): Omit<this, 'asc' | 'desc'>;
+-    desc(): Omit<this, 'asc' | 'desc'>;
+-    nullsFirst(): Omit<this, 'nullsFirst' | 'nullsLast'>;
+-    nullsLast(): Omit<this, 'nullsFirst' | 'nullsLast'>;
+-    /**
+-     * ### PostgreSQL documentation quote
+-     *
+-     * > An operator class with optional parameters can be specified for each column of an index.
+-     * The operator class identifies the operators to be used by the index for that column.
+-     * For example, a B-tree index on four-byte integers would use the int4_ops class;
+-     * this operator class includes comparison functions for four-byte integers.
+-     * In practice the default operator class for the column's data type is usually sufficient.
+-     * The main point of having operator classes is that for some data types, there could be more than one meaningful ordering.
+-     * For example, we might want to sort a complex-number data type either by absolute value or by real part.
+-     * We could do this by defining two operator classes for the data type and then selecting the proper class when creating an index.
+-     * More information about operator classes check:
+-     *
+-     * ### Useful links
+-     * https://www.postgresql.org/docs/current/sql-createindex.html
+-     *
+-     * https://www.postgresql.org/docs/current/indexes-opclass.html
+-     *
+-     * https://www.postgresql.org/docs/current/xindex.html
+-     *
+-     * ### Additional types
+-     * If you have the `Gel_vector` extension installed in your database, you can use the
+-     * `vector_l2_ops`, `vector_ip_ops`, `vector_cosine_ops`, `vector_l1_ops`, `bit_hamming_ops`, `bit_jaccard_ops`, `halfvec_l2_ops`, `sparsevec_l2_ops` options, which are predefined types.
+-     *
+-     * **You can always specify any string you want in the operator class, in case Drizzle doesn't have it natively in its types**
+-     *
+-     * @param opClass
+-     * @returns
+-     */
+-    op(opClass: GelIndexOpClass): Omit<this, 'op'>;
+-}
+ export declare class IndexedColumn {
+     static readonly [entityKind]: string;
+     constructor(name: string | undefined, keyAsName: boolean, type: string, indexConfig: IndexedExtraConfigType);
+@@ -110,7 +59,6 @@ export declare class IndexedColumn {
+     type: string;
+     indexConfig: IndexedExtraConfigType;
+ }
+-export type AnyGelColumn<TPartial extends Partial<ColumnBaseConfig<ColumnDataType, string>> = {}> = GelColumn<Required<Update<ColumnBaseConfig<ColumnDataType, string>, TPartial>>>;
+ export type GelArrayColumnBuilderBaseConfig = ColumnBuilderBaseConfig<'array', 'GelArray'> & {
+     size: number | undefined;
+     baseBuilder: ColumnBuilderBaseConfig<ColumnDataType, string>;
+diff --git a/gel-core/index-types.d.ts b/gel-core/index-types.d.ts
+new file mode 100644
+index 0000000..4211b01
+--- /dev/null
++++ b/gel-core/index-types.d.ts
+@@ -0,0 +1 @@
++export type GelIndexOpClass = 'abstime_ops' | 'access_method' | 'anyarray_eq' | 'anyarray_ge' | 'anyarray_gt' | 'anyarray_le' | 'anyarray_lt' | 'anyarray_ne' | 'bigint_ops' | 'bit_ops' | 'bool_ops' | 'box_ops' | 'bpchar_ops' | 'char_ops' | 'cidr_ops' | 'cstring_ops' | 'date_ops' | 'float_ops' | 'int2_ops' | 'int4_ops' | 'int8_ops' | 'interval_ops' | 'jsonb_ops' | 'macaddr_ops' | 'name_ops' | 'numeric_ops' | 'oid_ops' | 'oidint4_ops' | 'oidint8_ops' | 'oidname_ops' | 'oidvector_ops' | 'point_ops' | 'polygon_ops' | 'range_ops' | 'record_eq' | 'record_ge' | 'record_gt' | 'record_le' | 'record_lt' | 'record_ne' | 'text_ops' | 'time_ops' | 'timestamp_ops' | 'timestamptz_ops' | 'timetz_ops' | 'uuid_ops' | 'varbit_ops' | 'varchar_ops' | 'xml_ops' | 'vector_l2_ops' | 'vector_ip_ops' | 'vector_cosine_ops' | 'vector_l1_ops' | 'bit_hamming_ops' | 'bit_jaccard_ops' | 'halfvec_l2_ops' | 'sparsevec_l2_op' | (string & {});
+diff --git a/gel-core/indexes.d.ts b/gel-core/indexes.d.ts
+index 5e0bde2..1b098ac 100644
+--- a/gel-core/indexes.d.ts
++++ b/gel-core/indexes.d.ts
+@@ -2,6 +2,8 @@ import { SQL } from "../sql/sql.js";
+ import { entityKind } from "../entity.js";
+ import type { GelColumn, GelExtraConfigColumn } from "./columns/index.js";
+ import { IndexedColumn } from "./columns/index.js";
++import type { GelIndexOpClass } from "./index-types.js";
++export type { GelIndexOpClass } from "./index-types.js";
+ import type { GelTable } from "./table.js";
+ interface IndexConfig {
+     name?: string;
+@@ -33,7 +35,6 @@ interface IndexConfig {
+ }
+ export type IndexColumn = GelColumn;
+ export type GelIndexMethod = 'btree' | 'hash' | 'gist' | 'sGelist' | 'gin' | 'brin' | 'hnsw' | 'ivfflat' | (string & {});
+-export type GelIndexOpClass = 'abstime_ops' | 'access_method' | 'anyarray_eq' | 'anyarray_ge' | 'anyarray_gt' | 'anyarray_le' | 'anyarray_lt' | 'anyarray_ne' | 'bigint_ops' | 'bit_ops' | 'bool_ops' | 'box_ops' | 'bpchar_ops' | 'char_ops' | 'cidr_ops' | 'cstring_ops' | 'date_ops' | 'float_ops' | 'int2_ops' | 'int4_ops' | 'int8_ops' | 'interval_ops' | 'jsonb_ops' | 'macaddr_ops' | 'name_ops' | 'numeric_ops' | 'oid_ops' | 'oidint4_ops' | 'oidint8_ops' | 'oidname_ops' | 'oidvector_ops' | 'point_ops' | 'polygon_ops' | 'range_ops' | 'record_eq' | 'record_ge' | 'record_gt' | 'record_le' | 'record_lt' | 'record_ne' | 'text_ops' | 'time_ops' | 'timestamp_ops' | 'timestamptz_ops' | 'timetz_ops' | 'uuid_ops' | 'varbit_ops' | 'varchar_ops' | 'xml_ops' | 'vector_l2_ops' | 'vector_ip_ops' | 'vector_cosine_ops' | 'vector_l1_ops' | 'bit_hamming_ops' | 'bit_jaccard_ops' | 'halfvec_l2_ops' | 'sparsevec_l2_op' | (string & {});
+ export declare class IndexBuilderOn {
+     private unique;
+     private name?;
+diff --git a/gel-core/table.d.ts b/gel-core/table.d.ts
+index 4d2778f..5366ceb 100644
+--- a/gel-core/table.d.ts
++++ b/gel-core/table.d.ts
+@@ -1,9 +1,10 @@
+ import type { BuildColumns, BuildExtraConfigColumns } from "../column-builder.js";
+-import { entityKind } from "../entity.js";
+-import { Table, type TableConfig as TableConfigBase, type UpdateTableConfig } from "../table.js";
+ import type { CheckBuilder } from "./checks.js";
+ import { type GelColumnsBuilders } from "./columns/all.js";
+-import type { GelColumn, GelColumnBuilderBase } from "./columns/common.js";
++import type { GelColumnBuilderBase } from "./columns/common.js";
++import type { AnyGelTable, GelTable, GelTableWithColumns } from "./column-types.js";
++export { GelTable } from "./column-types.js";
++export type { AnyGelTable, GelTableWithColumns, TableConfig } from "./column-types.js";
+ import type { ForeignKeyBuilder } from "./foreign-keys.js";
+ import type { AnyIndexBuilder } from "./indexes.js";
+ import type { GelPolicy } from "./policies.js";
+@@ -11,16 +12,6 @@ import type { PrimaryKeyBuilder } from "./primary-keys.js";
+ import type { UniqueConstraintBuilder } from "./unique-constraint.js";
+ export type GelTableExtraConfigValue = AnyIndexBuilder | CheckBuilder | ForeignKeyBuilder | PrimaryKeyBuilder | UniqueConstraintBuilder | GelPolicy;
+ export type GelTableExtraConfig = Record<string, GelTableExtraConfigValue>;
+-export type TableConfig = TableConfigBase<GelColumn>;
+-export declare class GelTable<T extends TableConfig = TableConfig> extends Table<T> {
+-    static readonly [entityKind]: string;
+-}
+-export type AnyGelTable<TPartial extends Partial<TableConfig> = {}> = GelTable<UpdateTableConfig<TableConfig, TPartial>>;
+-export type GelTableWithColumns<T extends TableConfig> = GelTable<T> & {
+-    [Key in keyof T['columns']]: T['columns'][Key];
+-} & {
+-    enableRLS: () => Omit<GelTableWithColumns<T>, 'enableRLS'>;
+-};
+ export interface GelTableFn<TSchema extends string | undefined = undefined> {
+     /**
+      * @deprecated The third parameter of GelTable is changing and will only accept an array instead of an object
+diff --git a/pg-core/policies.d.ts b/pg-core/policies.d.ts
+index 9f4339c..2d5ecb0 100644
+--- a/pg-core/policies.d.ts
++++ b/pg-core/policies.d.ts
+@@ -4,11 +4,11 @@ import type { PgRole } from "./roles.js";
+ import type { PgTable } from "./table.js";
+ export type PgPolicyToOption = 'public' | 'current_role' | 'current_user' | 'session_user' | (string & {}) | PgPolicyToOption[] | PgRole;
+ export interface PgPolicyConfig {
+-    as?: 'permissive' | 'restrictive';
+-    for?: 'all' | 'select' | 'insert' | 'update' | 'delete';
+-    to?: PgPolicyToOption;
+-    using?: SQL;
+-    withCheck?: SQL;
++    as?: 'permissive' | 'restrictive' | undefined;
++    for?: 'all' | 'select' | 'insert' | 'update' | 'delete' | undefined;
++    to?: PgPolicyToOption | undefined;
++    using?: SQL | undefined;
++    withCheck?: SQL | undefined;
+ }
+ export declare class PgPolicy implements PgPolicyConfig {
+     readonly name: string;
+diff --git a/pg-core/query-builders/query.d.ts b/pg-core/query-builders/query.d.ts
+index 94e995b..93120b1 100644
+--- a/pg-core/query-builders/query.d.ts
++++ b/pg-core/query-builders/query.d.ts
+@@ -2,7 +2,7 @@ import { entityKind } from "../../entity.js";
+ import { QueryPromise } from "../../query-promise.js";
+ import { type BuildQueryResult, type DBQueryConfig, type TableRelationalConfig, type TablesRelationalConfig } from "../../relations.js";
+ import type { RunnableQuery } from "../../runnable-query.js";
+-import type { Query, SQLWrapper } from "../../sql/sql.js";
++import type { Query, SQL, SQLWrapper } from "../../sql/sql.js";
+ import type { KnownKeysOnly } from "../../utils.js";
+ import type { PgDialect } from "../dialect.js";
+ import type { PgPreparedQuery, PgSession, PreparedQueryConfig } from "../session.js";
+@@ -41,6 +41,7 @@ export declare class PgRelationalQuery<TResult> extends QueryPromise<TResult> im
+     }>;
+     private _getQuery;
+     private _toSQL;
++    getSQL(): SQL;
+     toSQL(): Query;
+     private authToken?;
+     execute(): Promise<TResult>;
+diff --git a/pg-core/roles.d.ts b/pg-core/roles.d.ts
+index 443d397..686a263 100644
+--- a/pg-core/roles.d.ts
++++ b/pg-core/roles.d.ts
+@@ -6,6 +6,9 @@ export interface PgRoleConfig {
+ }
+ export declare class PgRole implements PgRoleConfig {
+     readonly name: string;
++    readonly createDb?: boolean;
++    readonly createRole?: boolean;
++    readonly inherit?: boolean;
+     static readonly [entityKind]: string;
+     constructor(name: string, config?: PgRoleConfig);
+     existing(): this;
+diff --git a/postgres-js/session.d.ts b/postgres-js/session.d.ts
+index bccaa53..1b69a0d 100644
+--- a/postgres-js/session.d.ts
++++ b/postgres-js/session.d.ts
+@@ -20,7 +20,7 @@ export declare class PostgresJsPreparedQuery<T extends PreparedQueryConfig> exte
+     private _isResponseInArrayMode;
+     private customResultMapper?;
+     static readonly [entityKind]: string;
+-    constructor(client: Sql, queryString: string, params: unknown[], logger: Logger, cache: Cache, queryMetadata: {
++    constructor(client: Pick<Sql, "unsafe">, queryString: string, params: unknown[], logger: Logger, cache: Cache, queryMetadata: {
+         type: 'select' | 'update' | 'delete' | 'insert';
+         tables: string[];
+     } | undefined, cacheConfig: WithCacheConfig | undefined, fields: SelectedFieldsOrdered | undefined, _isResponseInArrayMode: boolean, customResultMapper?: ((rows: unknown[][]) => T["execute"]) | undefined);
+@@ -31,7 +31,7 @@ export interface PostgresJsSessionOptions {
+     logger?: Logger;
+     cache?: Cache;
+ }
+-export declare class PostgresJsSession<TSQL extends Sql, TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends PgSession<PostgresJsQueryResultHKT, TFullSchema, TSchema> {
++export declare class PostgresJsSession<TSQL extends Sql | TransactionSql, TFullSchema extends Record<string, unknown>, TSchema extends TablesRelationalConfig> extends PgSession<PostgresJsQueryResultHKT, TFullSchema, TSchema> {
+     client: TSQL;
+     private schema;
+     static readonly [entityKind]: string;
+diff --git a/singlestore-core/column-types.d.ts b/singlestore-core/column-types.d.ts
+new file mode 100644
+index 0000000..499313f
+--- /dev/null
++++ b/singlestore-core/column-types.d.ts
+@@ -0,0 +1,23 @@
++import type { ColumnBuilderRuntimeConfig, ColumnDataType } from "../column-builder.js";
++import type { ColumnBaseConfig } from "../column.js";
++import { Column } from "../column.js";
++import { entityKind } from "../entity.js";
++import { Table, type TableConfig as TableConfigBase, type UpdateTableConfig } from "../table.js";
++import type { Update } from "../utils.js";
++export type TableConfig = TableConfigBase<SingleStoreColumn>;
++export declare class SingleStoreTable<T extends TableConfig = TableConfig> extends Table<T> {
++    static readonly [entityKind]: string;
++    protected $columns: T['columns'];
++}
++export type AnySingleStoreTable<TPartial extends Partial<TableConfig> = {}> = SingleStoreTable<UpdateTableConfig<TableConfig, TPartial>>;
++export type SingleStoreTableWithColumns<T extends TableConfig> = SingleStoreTable<T> & {
++    [Key in keyof T['columns']]: T['columns'][Key];
++};
++export declare abstract class SingleStoreColumn<T extends ColumnBaseConfig<ColumnDataType, string> = ColumnBaseConfig<ColumnDataType, string>, TRuntimeConfig extends object = {}, TTypeConfig extends object = {}> extends Column<T, TRuntimeConfig, TTypeConfig & {
++    dialect: 'singlestore';
++}> {
++    readonly table: SingleStoreTable;
++    static readonly [entityKind]: string;
++    constructor(table: SingleStoreTable, config: ColumnBuilderRuntimeConfig<T['data'], TRuntimeConfig>);
++}
++export type AnySingleStoreColumn<TPartial extends Partial<ColumnBaseConfig<ColumnDataType, string>> = {}> = SingleStoreColumn<Required<Update<ColumnBaseConfig<ColumnDataType, string>, TPartial>>>;
+diff --git a/singlestore-core/columns/common.d.ts b/singlestore-core/columns/common.d.ts
+index 7d53fe4..4471ead 100644
+--- a/singlestore-core/columns/common.d.ts
++++ b/singlestore-core/columns/common.d.ts
+@@ -1,10 +1,10 @@
+-import type { ColumnBuilderBase, ColumnBuilderBaseConfig, ColumnBuilderExtraConfig, ColumnBuilderRuntimeConfig, ColumnDataType, HasDefault, IsAutoincrement } from "../../column-builder.js";
++import type { ColumnBuilderBase, ColumnBuilderBaseConfig, ColumnBuilderExtraConfig, ColumnDataType, HasDefault, IsAutoincrement } from "../../column-builder.js";
+ import { ColumnBuilder } from "../../column-builder.js";
+ import type { ColumnBaseConfig } from "../../column.js";
+-import { Column } from "../../column.js";
+ import { entityKind } from "../../entity.js";
+-import type { SingleStoreTable } from "../table.js";
+-import type { Update } from "../../utils.js";
++import { type AnySingleStoreColumn, SingleStoreColumn } from "../column-types.js";
++export { SingleStoreColumn } from "../column-types.js";
++export type { AnySingleStoreColumn } from "../column-types.js";
+ export interface SingleStoreColumnBuilderBase<T extends ColumnBuilderBaseConfig<ColumnDataType, string> = ColumnBuilderBaseConfig<ColumnDataType, string>, TTypeConfig extends object = object> extends ColumnBuilderBase<T, TTypeConfig & {
+     dialect: 'singlestore';
+ }> {
+@@ -20,14 +20,6 @@ export declare abstract class SingleStoreColumnBuilder<T extends ColumnBuilderBa
+     static readonly [entityKind]: string;
+     unique(name?: string): this;
+ }
+-export declare abstract class SingleStoreColumn<T extends ColumnBaseConfig<ColumnDataType, string> = ColumnBaseConfig<ColumnDataType, string>, TRuntimeConfig extends object = {}, TTypeConfig extends object = {}> extends Column<T, TRuntimeConfig, TTypeConfig & {
+-    dialect: 'singlestore';
+-}> {
+-    readonly table: SingleStoreTable;
+-    static readonly [entityKind]: string;
+-    constructor(table: SingleStoreTable, config: ColumnBuilderRuntimeConfig<T['data'], TRuntimeConfig>);
+-}
+-export type AnySingleStoreColumn<TPartial extends Partial<ColumnBaseConfig<ColumnDataType, string>> = {}> = SingleStoreColumn<Required<Update<ColumnBaseConfig<ColumnDataType, string>, TPartial>>>;
+ export interface SingleStoreColumnWithAutoIncrementConfig {
+     autoIncrement: boolean;
+ }
+diff --git a/singlestore-core/table.d.ts b/singlestore-core/table.d.ts
+index 4ab7835..0eae1ec 100644
+--- a/singlestore-core/table.d.ts
++++ b/singlestore-core/table.d.ts
+@@ -1,22 +1,14 @@
+ import type { BuildColumns } from "../column-builder.js";
+-import { entityKind } from "../entity.js";
+-import { Table, type TableConfig as TableConfigBase, type UpdateTableConfig } from "../table.js";
+ import { type SingleStoreColumnBuilders } from "./columns/all.js";
+-import type { SingleStoreColumn, SingleStoreColumnBuilderBase } from "./columns/common.js";
++import type { AnySingleStoreTable, SingleStoreTable, SingleStoreTableWithColumns } from "./column-types.js";
++export { SingleStoreTable } from "./column-types.js";
++export type { AnySingleStoreTable, SingleStoreTableWithColumns, TableConfig } from "./column-types.js";
++import type { SingleStoreColumnBuilderBase } from "./columns/common.js";
+ import type { AnyIndexBuilder } from "./indexes.js";
+ import type { PrimaryKeyBuilder } from "./primary-keys.js";
+ import type { UniqueConstraintBuilder } from "./unique-constraint.js";
+ export type SingleStoreTableExtraConfigValue = AnyIndexBuilder | PrimaryKeyBuilder | UniqueConstraintBuilder;
+ export type SingleStoreTableExtraConfig = Record<string, SingleStoreTableExtraConfigValue>;
+-export type TableConfig = TableConfigBase<SingleStoreColumn>;
+-export declare class SingleStoreTable<T extends TableConfig = TableConfig> extends Table<T> {
+-    static readonly [entityKind]: string;
+-    protected $columns: T['columns'];
+-}
+-export type AnySingleStoreTable<TPartial extends Partial<TableConfig> = {}> = SingleStoreTable<UpdateTableConfig<TableConfig, TPartial>>;
+-export type SingleStoreTableWithColumns<T extends TableConfig> = SingleStoreTable<T> & {
+-    [Key in keyof T['columns']]: T['columns'][Key];
+-};
+ export declare function singlestoreTableWithSchema<TTableName extends string, TSchemaName extends string | undefined, TColumnsMap extends Record<string, SingleStoreColumnBuilderBase>>(name: TTableName, columns: TColumnsMap | ((columnTypes: SingleStoreColumnBuilders) => TColumnsMap), extraConfig: ((self: BuildColumns<TTableName, TColumnsMap, 'singlestore'>) => SingleStoreTableExtraConfig | SingleStoreTableExtraConfigValue[]) | undefined, schema: TSchemaName, baseName?: TTableName): SingleStoreTableWithColumns<{
+     name: TTableName;
+     schema: TSchemaName;
+diff --git a/sqlite-core/column-types.d.ts b/sqlite-core/column-types.d.ts
+new file mode 100644
+index 0000000..069f97a
+--- /dev/null
++++ b/sqlite-core/column-types.d.ts
+@@ -0,0 +1,22 @@
++import type { ColumnBuilderRuntimeConfig, ColumnDataType } from "../column-builder.js";
++import type { ColumnBaseConfig } from "../column.js";
++import { Column } from "../column.js";
++import { entityKind } from "../entity.js";
++import { Table, type TableConfig as TableConfigBase, type UpdateTableConfig } from "../table.js";
++import type { Update } from "../utils.js";
++export declare abstract class SQLiteColumn<T extends ColumnBaseConfig<ColumnDataType, string> = ColumnBaseConfig<ColumnDataType, string>, TRuntimeConfig extends object = {}, TTypeConfig extends object = {}> extends Column<T, TRuntimeConfig, TTypeConfig & {
++    dialect: 'sqlite';
++}> {
++    readonly table: SQLiteTable;
++    static readonly [entityKind]: string;
++    constructor(table: SQLiteTable, config: ColumnBuilderRuntimeConfig<T['data'], TRuntimeConfig>);
++}
++export type AnySQLiteColumn<TPartial extends Partial<ColumnBaseConfig<ColumnDataType, string>> = {}> = SQLiteColumn<Required<Update<ColumnBaseConfig<ColumnDataType, string>, TPartial>>>;
++export type TableConfig = TableConfigBase<SQLiteColumn<any>>;
++export declare class SQLiteTable<T extends TableConfig = TableConfig> extends Table<T> {
++    static readonly [entityKind]: string;
++}
++export type AnySQLiteTable<TPartial extends Partial<TableConfig> = {}> = SQLiteTable<UpdateTableConfig<TableConfig, TPartial>>;
++export type SQLiteTableWithColumns<T extends TableConfig> = SQLiteTable<T> & {
++    [Key in keyof T['columns']]: T['columns'][Key];
++};
+diff --git a/sqlite-core/columns/common.d.ts b/sqlite-core/columns/common.d.ts
+index 03996df..f83e47e 100644
+--- a/sqlite-core/columns/common.d.ts
++++ b/sqlite-core/columns/common.d.ts
+@@ -1,12 +1,11 @@
+-import type { ColumnBuilderBase, ColumnBuilderBaseConfig, ColumnBuilderExtraConfig, ColumnBuilderRuntimeConfig, ColumnDataType, HasGenerated } from "../../column-builder.js";
++import type { ColumnBuilderBase, ColumnBuilderBaseConfig, ColumnBuilderExtraConfig, ColumnDataType, HasGenerated } from "../../column-builder.js";
+ import { ColumnBuilder } from "../../column-builder.js";
+-import { Column } from "../../column.js";
+-import type { ColumnBaseConfig } from "../../column.js";
++import type { AnySQLiteColumn, SQLiteColumn, SQLiteTable } from "../column-types.js";
++export { SQLiteColumn } from "../column-types.js";
++export type { AnySQLiteColumn } from "../column-types.js";
+ import { entityKind } from "../../entity.js";
+ import type { SQL } from "../../sql/sql.js";
+-import type { UpdateDeleteAction } from "../foreign-keys.js";
+-import type { SQLiteTable } from "../table.js";
+-import type { Update } from "../../utils.js";
++import type { UpdateDeleteAction } from "../foreign-key-types.js";
+ export interface ReferenceConfig {
+     ref: () => SQLiteColumn;
+     actions: {
+@@ -32,11 +31,3 @@ export declare abstract class SQLiteColumnBuilder<T extends ColumnBuilderBaseCon
+         type: 'always';
+     }>;
+ }
+-export declare abstract class SQLiteColumn<T extends ColumnBaseConfig<ColumnDataType, string> = ColumnBaseConfig<ColumnDataType, string>, TRuntimeConfig extends object = {}, TTypeConfig extends object = {}> extends Column<T, TRuntimeConfig, TTypeConfig & {
+-    dialect: 'sqlite';
+-}> {
+-    readonly table: SQLiteTable;
+-    static readonly [entityKind]: string;
+-    constructor(table: SQLiteTable, config: ColumnBuilderRuntimeConfig<T['data'], TRuntimeConfig>);
+-}
+-export type AnySQLiteColumn<TPartial extends Partial<ColumnBaseConfig<ColumnDataType, string>> = {}> = SQLiteColumn<Required<Update<ColumnBaseConfig<ColumnDataType, string>, TPartial>>>;
+diff --git a/sqlite-core/foreign-key-types.d.ts b/sqlite-core/foreign-key-types.d.ts
+new file mode 100644
+index 0000000..7216e5f
+--- /dev/null
++++ b/sqlite-core/foreign-key-types.d.ts
+@@ -0,0 +1 @@
++export type UpdateDeleteAction = 'cascade' | 'restrict' | 'no action' | 'set null' | 'set default';
+diff --git a/sqlite-core/foreign-keys.d.ts b/sqlite-core/foreign-keys.d.ts
+index 126140d..03ac4f3 100644
+--- a/sqlite-core/foreign-keys.d.ts
++++ b/sqlite-core/foreign-keys.d.ts
+@@ -1,7 +1,8 @@
+ import { entityKind } from "../entity.js";
+ import type { AnySQLiteColumn, SQLiteColumn } from "./columns/index.js";
++import type { UpdateDeleteAction } from "./foreign-key-types.js";
+ import type { SQLiteTable } from "./table.js";
+-export type UpdateDeleteAction = 'cascade' | 'restrict' | 'no action' | 'set null' | 'set default';
++export type { UpdateDeleteAction } from "./foreign-key-types.js";
+ export type Reference = () => {
+     readonly name?: string;
+     readonly columns: SQLiteColumn[];
+diff --git a/sqlite-core/table.d.ts b/sqlite-core/table.d.ts
+index 611cf8e..99fd1a8 100644
+--- a/sqlite-core/table.d.ts
++++ b/sqlite-core/table.d.ts
+@@ -1,23 +1,16 @@
+ import type { BuildColumns } from "../column-builder.js";
+-import { entityKind } from "../entity.js";
+-import { Table, type TableConfig as TableConfigBase, type UpdateTableConfig } from "../table.js";
+ import type { CheckBuilder } from "./checks.js";
+ import { type SQLiteColumnBuilders } from "./columns/all.js";
+-import type { SQLiteColumn, SQLiteColumnBuilderBase } from "./columns/common.js";
++import type { AnySQLiteTable, SQLiteTable, SQLiteTableWithColumns } from "./column-types.js";
++export { SQLiteTable } from "./column-types.js";
++export type { AnySQLiteTable, SQLiteTableWithColumns, TableConfig } from "./column-types.js";
++import type { SQLiteColumnBuilderBase } from "./columns/common.js";
+ import type { ForeignKeyBuilder } from "./foreign-keys.js";
+ import type { IndexBuilder } from "./indexes.js";
+ import type { PrimaryKeyBuilder } from "./primary-keys.js";
+ import type { UniqueConstraintBuilder } from "./unique-constraint.js";
+ export type SQLiteTableExtraConfigValue = IndexBuilder | CheckBuilder | ForeignKeyBuilder | PrimaryKeyBuilder | UniqueConstraintBuilder;
+ export type SQLiteTableExtraConfig = Record<string, SQLiteTableExtraConfigValue>;
+-export type TableConfig = TableConfigBase<SQLiteColumn<any>>;
+-export declare class SQLiteTable<T extends TableConfig = TableConfig> extends Table<T> {
+-    static readonly [entityKind]: string;
+-}
+-export type AnySQLiteTable<TPartial extends Partial<TableConfig> = {}> = SQLiteTable<UpdateTableConfig<TableConfig, TPartial>>;
+-export type SQLiteTableWithColumns<T extends TableConfig> = SQLiteTable<T> & {
+-    [Key in keyof T['columns']]: T['columns'][Key];
+-};
+ export interface SQLiteTableFn<TSchema extends string | undefined = undefined> {
+     <TTableName extends string, TColumnsMap extends Record<string, SQLiteColumnBuilderBase>>(name: TTableName, columns: TColumnsMap, extraConfig?: (self: BuildColumns<TTableName, TColumnsMap, 'sqlite'>) => SQLiteTableExtraConfigValue[]): SQLiteTableWithColumns<{
+         name: TTableName;

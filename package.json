@@ -16,6 +16,7 @@
     "typecheck": "turbo typecheck",
     "test": "pnpm test:engineering && pnpm test:routing && pnpm test:domain && pnpm test:packages",
     "test:engineering": "node --test --test-concurrency=1 test/engineering.test.mjs",
+    "test:reference-auth:local": "node scripts/test-reference-auth-local.mjs",
     "test:routing": "node --import tsx --test --test-concurrency=1 test/domain/routing.test.mjs",
     "test:domain": "TSX_TSCONFIG_PATH=test/domain/tsconfig.json node --experimental-test-module-mocks --import tsx --test --test-concurrency=1 test/domain/*.test.ts",
     "test:pg:local": "node scripts/test-pg-local.mjs",
@@ -41,6 +42,18 @@
       "@opentelemetry/api": "1.9.1",
       "@prisma/client": "7.4.2",
       "prisma": "7.4.2"
+    },
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "better-auth@1.4.7@1.4.7>drizzle-orm": "0.44.7"
+      }
+    },
+    "patchedDependencies": {
+      "@better-auth/core@1.4.7": "patches/@better-auth+core@1.4.7.patch",
+      "@better-fetch/fetch@1.1.21": "patches/@better-fetch+fetch@1.1.21.patch",
+      "drizzle-orm@0.44.7": "patches/drizzle-orm@0.44.7.patch",
+      "better-auth@1.4.7": "patches/better-auth@1.4.7.patch",
+      "next@16.3.3": "patches/next@16.3.3.patch"
     }
   },
   "devDependencies": {
@@ -73,7 +86,9 @@
     "semver": "7.8.6",
     "stripe": "^18.0.0",
     "tsx": "catalog:",
-    "turbo": "^2.7.2"
+    "turbo": "^2.7.2",
+    "yaml": "2.8.2",
+    "@sunpcm/niu-runtime": "workspace:*"
   },
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx,css,md,json,yaml,yml}": [

@@ -10,6 +10,6 @@ Files
 - my-orders/: Standalone order list with provider and status columns (page + DataTable + Columns).
 - credit-history/: Standalone credit ledger with type filter and per-bucket columns (page + CreditHistoryDataTable + Columns).
 - team/: Team workspace: members, seats, shared credit pool, activity (see team/CLAUDE.md).
-- my-feedbacks/: The user's own feedback threads (page + list + FeedbackDetailSheet).
+- my-feedbacks/: The user's own feedback threads (page + list + FeedbackDetailSheet). The list refreshes its dashboard query after the locale feedback provider signals a confirmed submission.
 
 [PROTOCOL]: Update this header on changes, then check CLAUDE.md

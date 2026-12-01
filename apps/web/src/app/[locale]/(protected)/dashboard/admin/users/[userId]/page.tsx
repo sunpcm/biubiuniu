@@ -3,7 +3,7 @@
  *          + credit balance + subscription + lifetime stats in a single RPC),
  *          getPlanName of @/config/pricing,
  *          Link/Locale of @/i18n/routing,
- *          formatDate/formatNumber of @/lib/format (the single locale-aware
+ *          formatCurrency/formatDate/formatNumber of @/lib/format (the single locale-aware
  *          formatting channel — this page builds no Intl instances of its own),
  *          constructMetadata of @/lib/metadata, Avatar/Badge/Button/Card of
  *          @/components/ui, ./AdjustCreditsButton, ./CopyText, ./UserHistoryTabs,
@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/card";
 import { getPlanName } from "@/config/pricing";
 import { Link as I18nLink, Locale } from "@/i18n/routing";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatCurrency, formatDate, formatNumber } from "@/lib/format";
 import { constructMetadata } from "@/lib/metadata";
 import {
   ArrowLeft,
@@ -303,25 +303,35 @@ export default async function AdminUserDetailPage({
                   {formatNumber(lifetime.ordersCount, locale)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-start justify-between gap-3">
                 <dt className="text-muted-foreground">
                   {t("detail.lifetime.netRevenue")}
                 </dt>
-                <dd className="font-medium tabular-nums">
-                  {/* Lifetime net revenue aggregates across currencies — there is no
-                      single currency, so only the number is shown, to two decimals */}
-                  {formatNumber(lifetime.netRevenueCents / 100, locale, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                <dd className="space-y-1 text-right font-medium tabular-nums">
+                  {lifetime.netRevenueBreakdown.length === 0 ? (
+                    <span className="text-muted-foreground">
+                      {t("detail.lifetime.noSettledOrders")}
+                    </span>
+                  ) : (
+                    lifetime.netRevenueBreakdown.map(({ currency, cents }) => (
+                      <div key={currency}>
+                        {formatCurrency(cents / 100, currency, locale, {
+                          currencyDisplay: "code",
+                        })}
+                      </div>
+                    ))
+                  )}
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
                 <dt className="text-muted-foreground">
                   {t("detail.lifetime.creditsConsumed")}
                 </dt>
-                <dd className="font-medium tabular-nums">
+                <dd className="text-right font-medium tabular-nums">
                   {formatNumber(lifetime.creditsConsumed, locale)}
+                </dd>
+                <dd className="col-span-2 text-xs text-muted-foreground">
+                  {t("detail.lifetime.creditsConsumedHint")}
                 </dd>
               </div>
             </dl>

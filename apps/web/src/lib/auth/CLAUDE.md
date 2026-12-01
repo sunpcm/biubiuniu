@@ -1,4 +1,5 @@
 # lib/auth/
+
 > L2 | Parent: /CLAUDE.md
 
 Better Auth wrapper — the app-side adapter over `@sunpcm/niu-auth` (rules),
@@ -7,6 +8,7 @@ Better Auth wrapper — the app-side adapter over `@sunpcm/niu-auth` (rules),
 assembly location is `../composition/auth.ts`.
 
 Files
+
 - index.ts: Server-only production wiring. Injects the real `@/lib/db`, Redis,
   React mail templates (`./mail.ts`), attribution writer, signup guard, request
   signal and Next plugins into `../composition/auth`, then exports `auth` and
@@ -23,6 +25,11 @@ Files
   `createNextServerGuards` (next/headers + per-request `React.cache`).
 - auth-client.ts: Client entry via `@sunpcm/niu-auth/client`'s
   `createAuthClientInstance`.
+- ui-recovery.ts: Pure frontend failure classifier shared by auth/organization
+  UI. It exposes only stable status/retry semantics: 401 means global session
+  expiry, 403 means organization/permission rejection, and abort/timeout,
+  408/429 or 5xx are retryable; provider messages are never returned for UI
+  display.
 - admin-access.ts / permissions.ts / ban-policy.ts / disabled-paths.ts: Thin
   re-exports of the corresponding `@sunpcm/niu-auth` rule modules.
 

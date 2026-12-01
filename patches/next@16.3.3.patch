@@ -1,0 +1,12 @@
+diff --git a/dist/server/web/spec-extension/url-pattern.d.ts b/dist/server/web/spec-extension/url-pattern.d.ts
+index 098f7a2..9f8b0be 100644
+--- a/dist/server/web/spec-extension/url-pattern.d.ts
++++ b/dist/server/web/spec-extension/url-pattern.d.ts
+@@ -1,6 +1,2 @@
+-declare const GlobalURLPattern: {
+-    new (input: URLPatternInput, baseURL: string | URL, options?: URLPatternOptions): URLPattern;
+-    new (input?: URLPatternInput, options?: URLPatternOptions): URLPattern;
+-    prototype: URLPattern;
+-} | undefined;
++declare const GlobalURLPattern: typeof globalThis.URLPattern | undefined;
+ export { GlobalURLPattern as URLPattern };

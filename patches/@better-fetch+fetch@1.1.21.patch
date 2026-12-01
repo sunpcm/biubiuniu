@@ -1,0 +1,13 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index c7953bf..0124375 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -728,7 +728,7 @@ declare function detectContentType(body: any): "application/json" | null;
+ declare function getBody(options?: BetterFetchOption): any;
+ declare function getMethod(url: string, options?: BetterFetchOption): string;
+ declare function getTimeout(options?: BetterFetchOption, controller?: AbortController): {
+-    abortTimeout: Timer | undefined;
++    abortTimeout: ReturnType<typeof globalThis.setTimeout> | undefined;
+     clearTimeout: () => void;
+ };
+ declare function bodyParser(data: any, responseType: ResponseType): any;

@@ -36,7 +36,11 @@
       "types": "./dist/nano/index.d.ts",
       "import": "./dist/nano/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./composition": {
+      "types": "./dist/composition/index.d.ts",
+      "import": "./dist/composition/index.js"
+    }
   },
   "files": [
     "dist",
@@ -50,19 +54,28 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@sunpcm/niu-auth": "workspace:*",
-    "@sunpcm/niu-commerce": "workspace:*",
     "@sunpcm/niu-contracts": "workspace:*",
-    "@sunpcm/niu-feature-nano": "workspace:*",
     "postgres": "^3.4.7"
   },
   "peerDependencies": {
-    "drizzle-orm": "^0.44.5"
+    "drizzle-orm": "^0.44.5",
+    "@sunpcm/niu-auth": "^0.1.0-next.0",
+    "@sunpcm/niu-commerce": "^0.1.0-next.0",
+    "@sunpcm/niu-feature-nano": "^0.1.0-next.0",
+    "@sunpcm/niu-db": "^0.1.0-next.0",
+    "@sunpcm/niu-runtime": "^0.1.0-next.0",
+    "better-auth": "^1.4.7"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "drizzle-orm": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "@sunpcm/niu-auth": "workspace:*",
+    "@sunpcm/niu-commerce": "workspace:*",
+    "@sunpcm/niu-feature-nano": "workspace:*",
+    "@sunpcm/niu-db": "workspace:*",
+    "@sunpcm/niu-runtime": "workspace:*",
+    "better-auth": "1.4.7"
   },
   "engines": {
     "node": ">=24.15.0 <25"
@@ -83,5 +96,25 @@
     "persistence"
   ],
   "author": "",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "peerDependenciesMeta": {
+    "@sunpcm/niu-auth": {
+      "optional": true
+    },
+    "@sunpcm/niu-commerce": {
+      "optional": true
+    },
+    "@sunpcm/niu-feature-nano": {
+      "optional": true
+    },
+    "@sunpcm/niu-db": {
+      "optional": true
+    },
+    "@sunpcm/niu-runtime": {
+      "optional": true
+    },
+    "better-auth": {
+      "optional": true
+    }
+  }
 }

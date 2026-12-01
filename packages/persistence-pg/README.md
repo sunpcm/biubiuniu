@@ -1,5 +1,7 @@
 # @sunpcm/niu-persistence-pg
 
+本页只维护接口/使用说明；功能定义、架构与进度分别见 [README 统一导航](../../README.md)，不在这里维护验收结论。
+
 PostgreSQL persistence adapter for the Nexty platform: explicit schema slices
 and a composable, append-only migration profile engine.
 
@@ -8,6 +10,8 @@ DDL. Connections are created by the application assembly layer via
 `@sunpcm/niu-db`, and migrations run only through the explicit runner.
 
 ## Exports
+
+- `./composition` — explicit Auth/DB assembly factories and optional runtime plugins (see below).
 
 - `.` — migration planner/runner and its contracts (`planProfile`,
   `planModules`, `runMigrations`, `checkProfileCompatibility`, `PROFILES`,
@@ -31,6 +35,28 @@ DDL. Connections are created by the application assembly layer via
 The root deliberately does **not** aggregate the schema. There is no full-schema
 import; each domain slice is imported explicitly.
 
+## 可选能力与公开装配
+
+Auth/Commerce/Nano、DB、runtime、Better Auth 是 optional peers。迁移根入口不导入能力实现；
+选择 `/auth`、`/commerce`、`/nano` 时由消费者提供相应领域包，选择 `/composition` 时显式提供
+Auth、DB、runtime、Better Auth 和 Drizzle。缺所选 peer 按标准模块解析失败，不静默降级。
+Auth-only npm 安装图和 `auth` 数据库 profile 分别验证；改变 peer 不会修改任何冻结 migration。
+
+`createOwnedPgDatabase(options)` 返回显式、幂等关闭的连接句柄；`createPgAuthAdapter(db)` 配对公开
+auth schema。`assemblePgAuth(deps)` 为已有 policyStore/billing 的产品保留同步 API，
+`createStaticPgAuth({ ...deps, seats: 5 })` 用一个 seats 同时生成 Auth billing 与 PG 原子席位补偿端口。
+这些工厂无环境读取、单例或自动 DDL。
+
+`createPgDatabasePlugin({ provides, database, check })` 要求应用提供只读兼容 gate，成功后才创建自有
+句柄。`createStaticPgAuthPlugin({ provides, database, auth })` 借用 DB token，配置预检复用 Auth
+`assertAuthConfiguration`，不拥有或关闭借用连接。host 关闭 owned DB；应用负责监听信号/停止 HTTP。
+迁移只能通过 `/migrations` 显式运行，插件 start 不自动建表。完整可编译接线见
+`fixtures/sample-auth-app/template/src/platform.ts`；参考应用保留同步 API 并消费同一公开工厂。
+
+样板 `public-types` 使用 TypeScript `skipLibCheck:false` 检查所有可达平台声明与消费者，单列第三方
+Better Auth/Drizzle 的既有声明诊断。整棵第三方声明树尚未全绿；不通过 ambient stub、安装未选领域包
+或 source alias 隐藏缺失引用。runtime/小插件的完整严格声明树另有独立验收。
+
 ## Schema contract
 
 The schema is a faithful reproduction of the N2 reference model:
@@ -52,12 +78,12 @@ into this package.
 
 Modules are static, explicitly imported, and append-only:
 
-| Module | Depends on | Creates |
-| --- | --- | --- |
-| `auth` | — | user, session, account, verification, organization, member, invitation, user_source |
-| `payments` | `auth` | orders, subscriptions and billing enums |
-| `credits` | `auth`, `payments` | credit_balances, organization_credit_balances, credit_transactions |
-| `nano` | `auth`, `credits` | nano_tasks, nano_active_jobs, nano_case_selections |
+| Module     | Depends on         | Creates                                                                             |
+| ---------- | ------------------ | ----------------------------------------------------------------------------------- |
+| `auth`     | —                  | user, session, account, verification, organization, member, invitation, user_source |
+| `payments` | `auth`             | orders, subscriptions and billing enums                                             |
+| `credits`  | `auth`, `payments` | credit_balances, organization_credit_balances, credit_transactions                  |
+| `nano`     | `auth`, `credits`  | nano_tasks, nano_active_jobs, nano_case_selections                                  |
 
 `credits` physically depends on `payments` because
 `credit_transactions.order_id` references `orders.id`. The domain-level
@@ -66,11 +92,11 @@ store writes both in one transaction), not a foreign-key dependency.
 
 Profiles:
 
-| Profile | Modules |
-| --- | --- |
-| `minimal` | (none — journal only) |
-| `auth` | `auth` |
-| `auth_credits` | `auth`, `payments`, `credits` |
+| Profile         | Modules                               |
+| --------------- | ------------------------------------- |
+| `minimal`       | (none — journal only)                 |
+| `auth`          | `auth`                                |
+| `auth_credits`  | `auth`, `payments`, `credits`         |
 | `nano_payments` | `auth`, `payments`, `credits`, `nano` |
 
 `planProfile(name)` and `planModules(manifest, roots)` expand and validate the

@@ -50,6 +50,9 @@ const NODE_BUILTINS = new Set([
  * part of the root closure.
  */
 const CORE_RULES = {
+  "@sunpcm/niu-runtime": {
+    forbidden: /^(next|react|react-dom|drizzle-orm|postgres|stripe|creem|paypal|better-auth|@sunpcm\/niu-(auth|db|commerce|feature-nano|persistence-pg|next))(\/|$)/,
+  },
   "@sunpcm/niu-contracts": {
     forbidden: /^(next|react|react-dom|drizzle-orm|postgres|stripe|creem|paypal|better-auth)(\/|$)/,
   },

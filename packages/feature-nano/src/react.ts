@@ -116,6 +116,7 @@ async function parseEnvelope<T>(response: Response): Promise<T> {
 interface RetryOptions {
   signal?: AbortSignal;
   maxAttempts?: number;
+  acceptedWithoutResult?: boolean;
 }
 
 async function fetchJson<T>(
@@ -128,7 +129,7 @@ async function fetchJson<T>(
     if (options.signal?.aborted) throw new NanoHttpError("Nano request aborted", 0, "ABORTED");
     let response: Response;
     try {
-      response = await fetch(url, { ...init, signal: options.signal });
+      response = await fetch(url, { ...init, cache: "no-store", signal: options.signal });
     } catch (error) {
       if (attempt === maxAttempts || options.signal?.aborted) {
         throw new NanoHttpError(
@@ -145,6 +146,11 @@ async function fetchJson<T>(
         }, { once: true });
       });
       continue;
+    }
+    if (response.status === 204 && options.acceptedWithoutResult) {
+      // A completed write may have no readable metadata. This is a receipt,
+      // not a transport failure and must not be retried or fabricated as DTO.
+      throw new NanoHttpError("Operation accepted; no readable result", 204, "NO_READABLE_RESULT");
     }
     return parseEnvelope<T>(response);
   }
@@ -204,7 +210,7 @@ export function useNanoTask(apiBase: string): UseNanoTaskApi {
       fetchJson<{ taskId: string; status: NanoTaskStatus; refunded: boolean }>(
         `${base}/tasks/${encodeURIComponent(taskId)}/cancel`,
         { method: "POST" },
-        options,
+        { ...options, acceptedWithoutResult: true },
       ),
     [base],
   );

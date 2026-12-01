@@ -1,10 +1,23 @@
 {
   "switcher": {
     "label": "ワークスペース",
+    "menuLabel": "ワークスペース一覧",
+    "triggerLabel": "ワークスペース：{workspace}",
     "personal": "個人",
+    "unknownWorkspace": "不明なワークスペース",
+    "workspaceUnavailable": "ワークスペースを利用できません",
     "createTeam": "チームを作成",
     "manageTeam": "チーム設定",
-    "switchFailed": "ワークスペースの切り替えに失敗しました。"
+    "switchFailed": "ワークスペースが切り替わったか確認できません。",
+    "loading": "ワークスペースを確認しています…",
+    "sessionExpired": "セッションの有効期限が切れました",
+    "sessionExpiredHint": "もう一度ログインしてからワークスペースを切り替えてください。",
+    "forbidden": "組織一覧にアクセスできません",
+    "forbiddenHint": "アカウントはログインしたままですが、組織一覧を読み込めませんでした。",
+    "loadFailed": "ワークスペースを読み込めませんでした",
+    "retryHint": "現在のワークスペース状態を確認できません。再確認または再試行してください。",
+    "recheck": "再確認",
+    "signInAgain": "もう一度ログイン"
   },
   "invite": {
     "metaTitle": "チーム招待",
@@ -18,10 +31,25 @@
     "declined": "招待を辞退しました。",
     "invalid": "この招待は無効か、期限切れです。",
     "invalidHint": "チームのオーナーに再送を依頼してください。",
+    "loadFailed": "招待を読み込めませんでした",
+    "loadFailedHint": "この招待は無効とは判定されていません。接続が安定してから再確認してください。",
+    "sessionExpired": "セッションの有効期限が切れました",
+    "sessionExpiredHint": "もう一度ログインしてからこの招待を確認してください。",
     "wrongAccount": "この招待は別のメールアドレス宛です。招待されたメールアドレスでログインしてから承認してください。",
+    "wrongAccountHint": "アカウントまたは組織の権限が一致していません。全体のログインセッションが期限切れという意味ではありません。",
     "switchAccount": "別のアカウントでログイン",
+    "switchFailed": "このアカウントがログアウトしたか確認できません。",
+    "signInAgain": "もう一度ログイン",
+    "retry": "再確認",
+    "retryHint": "操作結果を確認できません。自動では再実行していません。再確認または再試行してください。",
     "backHome": "ホームへ戻る",
-    "acceptFailed": "招待を承認できませんでした。期限切れか、シートが満席の可能性があります。"
+    "acceptFailed": "招待を承認できませんでした。期限切れか、シートが満席の可能性があります。",
+    "declineFailed": "招待を辞退できませんでした。もう一度お試しください。",
+    "declining": "辞退しています…",
+    "activationFailed": "招待は承認されましたが、チームワークスペースを開けませんでした",
+    "activationFailedHint": "招待は承認済みです。再度承認せず、チームを開く操作だけを再試行してください。",
+    "retryActivation": "チームを開く操作を再試行",
+    "continueToTeam": "チームへ進む"
   },
   "page": {
     "metaTitle": "チーム",
@@ -33,11 +61,24 @@
       "createButton": "チームを作成",
       "creating": "作成中…",
       "createFailed": "チームを作成できませんでした。もう一度お試しください。",
+      "nameLabel": "チーム名",
       "chooseTitle": "チームを選択",
       "chooseDescription": "現在は個人ワークスペースです。管理するチームを選択してください。",
       "createAnother": "新しいチームを作成",
       "back": "戻る",
-      "switchFailed": "ワークスペースの切り替えに失敗しました。"
+      "switchFailed": "ワークスペースが切り替わったか確認できません。",
+      "loading": "チームを読み込んでいます…",
+      "loadFailed": "チームを読み込めませんでした",
+      "loadFailedHint": "ログイン状態とワークスペース状態を確認できません。チーム一覧を再読み込みするか、再試行してください。",
+      "sessionExpired": "セッションの有効期限が切れました",
+      "sessionExpiredHint": "もう一度ログインしてチームを読み込んでください。",
+      "forbidden": "組織にアクセスできません",
+      "forbiddenHint": "アカウントはログインしたままですが、この組織操作は許可されていません。",
+      "signInAgain": "もう一度ログイン",
+      "retryHint": "現在のワークスペース状態を確認できません。再確認または再試行してください。",
+      "activationFailed": "チームは作成されましたが、ワークスペースを開けませんでした",
+      "activationFailedHint": "チームは既に存在します。新しく作成せず、チームを開く操作だけを再試行してください。",
+      "retryActivation": "チームを開く操作を再試行"
     },
     "subscription": {
       "title": "チームプラン",
@@ -70,6 +111,11 @@
       "title": "メンバーとシート",
       "seats": "{used}/{total} シート",
       "you": "（自分）",
+      "roleFor": "{name} のロール",
+      "refreshFailed": "メンバーを再読み込みできませんでした",
+      "refreshFailedHint": "現在のデータは表示したままです。もう一度再読み込みしてください。",
+      "refreshAfterSuccessTitle": "操作は成功しましたが、ページを更新できませんでした",
+      "refreshAfterSuccessDescription": "操作を繰り返さず、メンバーデータを再読み込みして確定した結果を確認してください。",
       "role": {
         "owner": "オーナー",
         "admin": "管理者",
@@ -83,6 +129,8 @@
       "roleUpdateFailed": "ロールを更新できませんでした。もう一度お試しください。",
       "invite": {
         "emailPlaceholder": "teammate@example.com",
+        "emailLabel": "招待するメールアドレス",
+        "roleLabel": "招待するメンバーのロール",
         "button": "招待",
         "sent": "招待を送信しました。",
         "seatsFull": "シートに空きがありません。チームプランをアップグレードするか、メンバーを削除してください。",
@@ -95,6 +143,7 @@
         "canceled": "招待をキャンセルしました。",
         "cancelFailed": "招待をキャンセルできませんでした。もう一度お試しください。",
         "copyLink": "招待リンクをコピー",
+        "cancelInvitation": "招待をキャンセル",
         "copyFailed": "リンクをコピーできませんでした。手動でコピーしてください。"
       },
       "leave": {
@@ -102,7 +151,9 @@
         "description": "このチームを退出しますか？共有クレジットプールへのアクセスは直ちに失われます。",
         "confirm": "退出する",
         "failed": "チームを退出できませんでした。もう一度お試しください。",
-        "left": "チームを退出しました。"
+        "left": "チームを退出しました。",
+        "activationFailed": "チームを退出しましたが、個人ワークスペースを開けませんでした",
+        "retryActivation": "個人ワークスペースを開く操作を再試行"
       }
     },
     "activity": {
@@ -139,6 +190,16 @@
       "range": "{total} 件中 {from}-{to} 件"
     },
     "loadError": "データの読み込みに失敗しました。もう一度お試しください。",
+    "refreshFailed": "チームページを更新できませんでした",
+    "recovery": {
+      "sessionExpired": "セッションの有効期限が切れました",
+      "sessionExpiredHint": "もう一度ログインして続行してください。",
+      "forbidden": "組織の権限がありません",
+      "forbiddenHint": "アカウントはログインしたままですが、この組織操作は許可されていません。",
+      "transientHint": "現在のデータは保持されています。接続が安定してから再試行してください。",
+      "rejectedHint": "リクエストは受け付けられませんでした。現在の状態を更新してから再試行してください。",
+      "signInAgain": "もう一度ログイン"
+    },
     "retry": "再試行",
     "refresh": "再読み込み"
   }

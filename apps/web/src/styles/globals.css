@@ -4,6 +4,14 @@
 
 @import 'tailwindcss';
 
+/*
+ * Keep the app as the single utility generator. The public precompiled UI CSS
+ * supplies its theme and fallback rules; scanning the installed package's
+ * published dist puts app and UI classes in one ordered candidate table, so
+ * responsive utilities remain ordered after their base utilities.
+ */
+@source '../../node_modules/@sunpcm/niu-ui/dist/**/*.js';
+
 @plugin 'tailwindcss-animate';
 @plugin '@tailwindcss/typography';
 
