@@ -26,6 +26,8 @@
 
 ## 当前停点与结论
 
+2026-12-01 已将 9 个本机临时目录中的验收回执、失败对照和评审材料整理到[本地验收归档](../review/reports/LOCAL-ACCEPTANCE-20261201/README.md)。归档与主仓并列存放。旧轮次正文中以代码格式保留的临时路径仅作历史定位。
+
 **2026-12-01 分支收尾。** 本地与 GitHub 各保留 `main`，使用下表的主工作目录。
 合并前备份分支与旧开发分支已归档，两条 Fable 分支的 16 份评审原件按原提交保留。
 归档清单与恢复包位于工作区外层的 `review/reports/BRANCH-CLOSEOUT-20261201/`。
@@ -629,23 +631,7 @@ JSON 序列化后计算 SHA256；它不是整个 worktree、ignored 文件或真
 该口径与旧 UI/OPS 指纹 `6efe53fa9547422edf443f83ee5ce329dcedad8f296691d0652ef3163bf1a286`
 不同，不能混用。
 
-主控提供的证据基址为
-`/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/`。以下路径由主控提供，只作为交接
-索引；文档 writer 的任务约束是不读取 reviewer 目录，本节事实均由主控转述。该约束不证明 OS 层零访问、
-目录隔离或已有独立访问审计：
-
-- [review-final.md](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/review-final.md)
-- [pre-doc-binding.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/pre-doc-binding.json)
-- [result.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/r18-official/result.json)
-- [reference-auth-summary.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/r18-official/reference-auth-summary.json)
-- [independent-cases.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/r18-official/independent-cases.json)
-- [reference-input-reuse-final.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/reference-input-reuse-final.json)
-- [gates.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/final-r3/gates.json)
-- [source-changes-during-checks.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/final-r3/source-changes-during-checks.json)
-- [guard results.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/guard-regression-r2/results.json)
-- [flight-contract receipt](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/flight-contract-r12-receipt.json)
-- [host-ready contract](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/host-ready-contract.json)
-- [audit-final-code.json](/private/tmp/nexty-reference-auth-p1-20261122-kywj0lgh/reviewer/audit-final-code.json)
+本节记录当时主控转述的验收结果。归档前已找不到该轮原始目录，原列出的 12 份文件见[历史路径清单](../review/reports/LOCAL-ACCEPTANCE-20261201/historical-paths.md#reference-auth-p1)。
 
 `final-r1`、`final-r2` 的早期失败继续保留为返修历史，不写成“全历史一次通过”。最终判断只引用
 `final-r3` 与上述固定候选；中间 mobile 失败也继续属于未获本轮授权的 P2 扩大范围。
@@ -697,11 +683,7 @@ JSON 序列化后计算 SHA256；它不是整个 worktree、ignored 文件或真
 - branch/HEAD/index 原样，冻结资产与既有 WIP 保持；HEAD 仍为
   `a1f04f9eaa0a8e2480f55e3dc03cf4ddeaee73c4`。
 
-主控提供的运行证据文件为
-[extra-groups.json](/private/tmp/nexty-admin-auth-jyddcV/reviewer/r5-full/reference/extra-groups.json)
-与 [results.json](/private/tmp/nexty-admin-auth-jyddcV/reviewer/final-gates/results.json)。这些事实由主控
-消息转述，文档 writer 不读取 `reviewer`。临时证据可能被清理，不是恢复任何任务的先决条件，也不能
-替代后续源码变化所需的重新绑定和受影响门禁。
+本轮留存了[收尾记录](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-auth/reviewer/closeout.json)和[r5-full 执行结果](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-auth/reviewer/r5-full/results.json)。原引用的分组明细与根门禁汇总在归档前已缺失，原文件名见[历史路径清单](../review/reports/LOCAL-ACCEPTANCE-20261201/historical-paths.md#admin-auth)。
 
 旧 UI-01 超时只列为后续待定位项，不主动恢复；本轮批准没有下一卡授权，其他工作继续暂停。
 
@@ -753,13 +735,12 @@ H 节保留的是 2026-11-26 当时停点，包括 r5 的旧 UI `5/6` 与聚合 
 7. Auth 真实 tarball verify：build、public types、HTTP、browser 等通过，零 skip。
 8. plugin enabled/disabled 真实 tarball 的 strict 与 acceptance 均通过，零 skip。
 
-以下证据路径由主控提供，writer 没有读取 `reviewer` 目录；临时证据可能被清理，不能替代后续代码变化
-所需的重新绑定与受影响门禁：
+以下为该轮执行及源码绑定的归档原件。后续代码有变更时需重新执行受影响的门禁。
 
-- [diagnostic-results.json](/private/tmp/nexty-ui01-recovery-lEYHp0/reviewer/candidate-r3/reference/diagnostic-results.json)
-- [reference-auth-summary.json](/private/tmp/nexty-ui01-recovery-lEYHp0/reviewer/official-r3/reference/reference-auth-summary.json)
-- [final-gates/results.json](/private/tmp/nexty-ui01-recovery-lEYHp0/reviewer/final-gates/results.json)
-- [final-code.json](/private/tmp/nexty-ui01-recovery-lEYHp0/reviewer/final-code.json)
+- [diagnostic-results.json](../review/reports/LOCAL-ACCEPTANCE-20261201/ui-recovery/reviewer/candidate-r3/reference/diagnostic-results.json)
+- [reference-auth-summary.json](../review/reports/LOCAL-ACCEPTANCE-20261201/ui-recovery/reviewer/official-r3/reference/reference-auth-summary.json)
+- [final-gates/results.json](../review/reports/LOCAL-ACCEPTANCE-20261201/ui-recovery/reviewer/final-gates/results.json)
+- [final-code.json](../review/reports/LOCAL-ACCEPTANCE-20261201/ui-recovery/reviewer/final-code.json)
 
 UI-01 整卡仍为 **P2 / 子范围已验**。真机、实际 VoiceOver、axe/全 WCAG、全产品 UI、真实服务、
 REG-01、产品决策及其他卡均未由本节批准；当前没有下一卡，暂停状态见[当前停点](#当前停点与结论)。
@@ -784,7 +765,7 @@ REG-01、产品决策及其他卡均未由本节批准；当前没有下一卡�
 
 正式参考应用与根门禁共用非 Markdown 指纹 `e014b73d95103421f078fd234535304408d00bb4db519d9b444d71883aa32ce7`。检查前后源码一致。真实 R2 对象清理、支付联调、完整后台和 UI-01 扩展仍在各自专项。设置页姓名标签与输入框缺少显式关联，留待基础可访问性扩大范围时处理。
 
-[本地运行入口](docs/agent-review-loop.md#reference-lifecycle-command) · [正式验收回执](/private/tmp/nexty-lifecycle-wwM4NW/reviewer/official-r4/reference/reference-auth-summary.json) · [根门禁回执](/private/tmp/nexty-lifecycle-wwM4NW/reviewer/final-gates/results.json)。这两份回执存于本机临时目录。
+[本地运行入口](docs/agent-review-loop.md#reference-lifecycle-command) · [正式验收回执](../review/reports/LOCAL-ACCEPTANCE-20261201/lifecycle/reviewer/official-r4/reference/reference-auth-summary.json) · [根门禁回执](../review/reports/LOCAL-ACCEPTANCE-20261201/lifecycle/reviewer/final-gates/results.json)。
 
 <a id="admin-credit-local"></a>
 
@@ -799,7 +780,7 @@ REG-01、产品决策及其他卡均未由本节批准；当前没有下一卡�
 
 定向首轮修正了测试对行内按钮的定位，第二轮三组通过。正式参考应用在默认堆 Webpack 冷构建后 27/27 通过，含原有 24 组、两个新增公共用例及一个独立积分退回观察。根门禁八项通过，PG domain 283/283、packages 254/254，边界检查三项为空，强制 typecheck 22/22、lint 12/12（103 个既有 warning、0 error），routing 和离线 engineering 各 4/4，Auth 及插件 tarball 消费者验收通过。非 Markdown 文件在正式验收与根门禁前后相同，运行结束后原构建缓存已恢复。本轮非 Markdown 候选指纹为 `0f0cd5b3745b4ddde6120ded4d77d2bc2292ec4536c77ef121c3780082ecba90`。此次仅改测试与文档，真实支付专项 PAY-01 继续暂停。
 
-[公共用例运行入口](docs/agent-review-loop.md#admin-credit-command) · [正式回执](/private/tmp/nexty-admin-credits-7yn_gw65/reviewer/official-r1/reference/reference-auth-summary.json) · [积分退回观察](/private/tmp/nexty-admin-credits-7yn_gw65/reviewer/official-r1/reference/usage-observation.json) · [根门禁回执](/private/tmp/nexty-admin-credits-7yn_gw65/reviewer/final-gates/results.json)。运行回执位于本机临时目录。
+[公共用例运行入口](docs/agent-review-loop.md#admin-credit-command) · [正式回执](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-credits/reviewer/official-r1/reference/reference-auth-summary.json) · [积分退回观察](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-credits/reviewer/official-r1/reference/usage-observation.json) · [根门禁回执](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-credits/reviewer/final-gates/results.json)。
 
 <a id="admin-stats-local"></a>
 
@@ -820,7 +801,7 @@ REG-01、产品决策及其他卡均未由本节批准；当前没有下一卡�
 
 临时让用户详情计入未结算订单，公共用例在对应业务断言失败，随后还原并核对工作树指纹。正式验收与根门禁绑定同一非 Markdown 候选 `1d2ec2ce4680795328e3970f2c4464dcc934c3fbb15593a891b559041898aa67`，均已恢复原构建缓存和临时资源。使用本地合成订单和积分流水，真实支付、部署、SSO、REG-01、Nano 和其他待决策项继续暂停。
 
-[正式参考应用回执](/private/tmp/nexty-local-stats-6u7bkw95/reviewer/official-r1/reference/reference-auth-summary.json) · [八项根门禁](/private/tmp/nexty-local-stats-6u7bkw95/reviewer/final-gates/results.json) · [未结算订单反证](/private/tmp/nexty-local-stats-6u7bkw95/reviewer/mutation-proof/summary.json) · [活动指标修复前对照](/private/tmp/nexty-local-stats-6u7bkw95/reviewer/activity-before/reference/activity.json)。这些临时运行回执保存在本机。
+[正式参考应用回执](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-stats/reviewer/official-r1/reference/reference-auth-summary.json) · [八项根门禁](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-stats/reviewer/final-gates/results.json) · [未结算订单反证](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-stats/reviewer/mutation-proof/summary.json) · [活动指标修复前对照](../review/reports/LOCAL-ACCEPTANCE-20261201/admin-stats/reviewer/activity-before/reference/activity.json)。
 
 <a id="ops04-team-read-local"></a>
 
@@ -836,7 +817,7 @@ OPS-04 的读取部分获独立 Review `APPROVED`。通过参考应用已有的�
 
 本次批准仅覆盖已有任务历史及结果读取。取消他人任务的写权限仍待决定，支付及其他暂停项保留原状态。
 
-[公共复验入口](docs/agent-review-loop.md#admin-credit-command) · [正式参考应用回执](/private/tmp/nexty-team-read-a46y_je7/reviewer/official-final/reference/reference-auth-summary.json) · [八项门禁](/private/tmp/nexty-team-read-a46y_je7/reviewer/gates-final/results.json) · [权限回归反证](/private/tmp/nexty-team-read-a46y_je7/reviewer/mutation-proof-r2/summary.json)。运行回执保存在本机临时目录。
+[公共复验入口](docs/agent-review-loop.md#admin-credit-command) · [正式参考应用回执](../review/reports/LOCAL-ACCEPTANCE-20261201/team-read/reviewer/official-final/reference/reference-auth-summary.json) · [八项门禁](../review/reports/LOCAL-ACCEPTANCE-20261201/team-read/reviewer/gates-final/results.json) · [权限回归反证](../review/reports/LOCAL-ACCEPTANCE-20261201/team-read/reviewer/mutation-proof-r2/summary.json)。
 
 ## 恢复执行入口
 
